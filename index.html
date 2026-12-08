@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>SamudraTumbuh</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E3B57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SamudraTumbuh">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--navy:#0E3B57;--sea:#2A8FA6;--foam:#EDF7F8;--sun:#FFC857;--coral:#FF8A73;--leaf:#4FA85D;--ink:#10303F;--mute:#5B7884;--line:#D0E4E8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--foam);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;padding-bottom:96px}
+header{background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header img{width:44px;height:44px;border-radius:12px}
+header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px;line-height:1.1}
+header small{color:var(--sun);font-size:12px}
+header .sp{flex:1}
+button{font:inherit;cursor:pointer;color:inherit}
+.ib{background:#ffffff1f;border:0;color:#fff;width:42px;height:42px;border-radius:50%;font-size:20px}
+main{max-width:980px;margin:0 auto;padding:14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:#fff;border-radius:20px;box-shadow:0 2px 0 var(--line);border:0;text-align:left;padding:12px;display:flex;align-items:center;gap:14px}
+.card .t{min-width:0}.card b{display:block;font-size:18px}.card span{display:block;color:var(--mute);font-size:13px}
+.av{flex:none;width:64px;height:64px;border-radius:50%;overflow:hidden;background:var(--sun)}
+.av svg,.av img{width:100%;height:100%;display:block;object-fit:cover}
+.empty{text-align:center;color:var(--mute);padding:48px 16px;grid-column:1/-1}
+.empty .av{width:120px;height:120px;margin:0 auto 12px}
+#fab{position:fixed;right:max(18px,calc(50% - 470px));bottom:calc(env(safe-area-inset-bottom) + 20px);background:var(--coral);color:#fff;border:0;border-radius:99px;padding:15px 22px;font-weight:800;font-size:17px;box-shadow:0 6px 0 #D96A53}
+#fab:active{transform:translateY(3px);box-shadow:0 3px 0 #D96A53}
+#banner{display:none;background:var(--sun);color:var(--navy);padding:10px 16px;text-align:center;font-weight:700;cursor:pointer}
+.ov{position:fixed;inset:0;background:#0E3B5799;display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.show{display:flex}#ovM{z-index:30}
+.sheet{background:var(--foam);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
+.sheet.tall{min-height:80vh}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:24px}}
+.sheet h2{margin:0;font-size:21px}.sheet h3{margin:16px 0 6px;font-size:16px;color:var(--sea)}
+.chead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+#cTabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.chip{flex:none;border:2px solid var(--line);background:#fff;color:var(--ink);padding:6px 14px;border-radius:99px;font-size:14px}
+.chip.on{background:var(--sea);border-color:var(--sea);color:#fff}
+.kvs{background:#fff;border-radius:16px;padding:4px 14px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:0}.kv span{color:var(--mute)}.kv b{text-align:right}
+.item{display:block;width:100%;text-align:left;background:#fff;border:0;border-radius:14px;padding:10px 14px;margin:0 0 8px;box-shadow:0 2px 0 var(--line)}
+.item b{display:block}.item span,.item small,.item em{display:block;font-size:13px;color:var(--mute);font-style:normal}
+.item p{margin:4px 0 0;font-size:14px;white-space:pre-wrap}
+.item em.ok{color:var(--leaf);font-weight:700}.item em.late{color:#C4472F;font-weight:700}.item em.soon{color:#B77900;font-weight:700}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:var(--leaf)}
+.gh{margin:14px 0 6px;font-weight:800;color:var(--sea)}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pgrid button{border:0;padding:0;border-radius:14px;overflow:hidden;aspect-ratio:1;background:#fff}.pgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.chart{background:#fff;border-radius:16px;padding:8px;margin-bottom:10px}.chart svg{width:100%;display:block}
+.sug{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sug .chip{padding:3px 10px;font-size:13px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+input,textarea,select{width:100%;padding:11px 13px;border:2px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,textarea:focus,select:focus{outline:3px solid var(--sun);border-color:var(--sea)}
+textarea{min-height:80px;resize:vertical}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.b{border-radius:12px;padding:10px 16px;font-weight:700;background:#fff;color:var(--ink);border:2px solid var(--line)}
+.b.p{background:var(--sea);border-color:var(--sea);color:#fff}.b.d{color:#C0392B}
+.b.w{width:100%;margin-top:8px;text-align:left}.b.add{width:100%;margin:0 0 10px;border-style:dashed;color:var(--sea)}
+.note{color:var(--mute);font-size:13px}
+.prev{max-width:100%;border-radius:12px;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:40;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="">
+  <div><h1>SamudraTumbuh</h1><small>by afh.dayitakama © 2026</small></div>
+  <div class="sp"></div>
+  <button class="ib" id="btnSet" aria-label="Pengaturan">⚙️</button>
+</header>
+<div id="banner">Ada data yang belum dibackup. Ketuk untuk backup ke Google Drive.</div>
+<main>
+  <div id="acct" class="note" style="display:none;margin:0 0 8px"></div>
+  <div id="grid"></div>
+</main>
+<button id="fab">＋ Anak baru</button>
+<div id="toast"></div>
+
+<!-- Detail anak -->
+<div class="ov" id="ovC"><div class="sheet tall">
+  <div class="chead" id="cHead"></div><div id="cTabs"></div><div id="cBody"></div>
+  <div class="btns"><button class="b" id="cClose">Tutup</button></div>
+</div></div>
+
+<!-- Formulir umum -->
+<div class="ov" id="ovM"><div class="sheet">
+  <h2 id="mT"></h2><div id="mB"></div>
+  <div class="btns"><button class="b d" id="mDel" style="display:none">Hapus</button><button class="b" id="mNo">Batal</button><button class="b p" id="mOk">Simpan</button></div>
+</div></div>
+
+<!-- Pengaturan -->
+<div class="ov" id="ovSet"><div class="sheet">
+  <h2>Pengaturan</h2>
+  <div id="driveStatus" class="note" style="margin-top:8px"></div>
+  <button class="b w" id="bBackup">☁️ Backup sekarang ke Google Drive</button>
+  <button class="b w" id="bRestore">⬇️ Pulihkan dari Google Drive</button>
+  <button class="b w" id="bXls">📊 Unduh semua data (Excel)</button>
+  <button class="b w" id="bDoc">📝 Unduh semua data (Word)</button>
+  <button class="b w" id="bExport">📤 Ekspor cadangan (.json)</button>
+  <button class="b w" id="bImport">📥 Impor dari file</button>
+  <button class="b w d" id="bOut" style="display:none">Keluar dari akun Google</button>
+  <input type="file" id="impFile" accept=".json,application/json" hidden>
+  <p class="note">Alamat aplikasi: <span id="appUrl"></span></p>
+  <div class="btns"><button class="b" id="sClose">Tutup</button></div>
+</div></div>
+
+<script src="config.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+const BACKUP_FILENAME = 'samudratumbuh-backup.json';
+const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
+/* ---------- Penyimpanan kecil (pengaturan) ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('st_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('st_' + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem('st_' + k); } catch {} }
+};
+
+/* ---------- IndexedDB (data anak + foto) ---------- */
+const dbp = new Promise((res, rej) => {
+  const r = indexedDB.open('samudratumbuh', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('c', { keyPath: 'id' });
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const tx = async (mode, f) => { const d = await dbp; return new Promise((res, rej) => { const t = d.transaction('c', mode), r = f(t.objectStore('c')); t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error); }); };
+const dbAll = () => tx('readonly', (s) => s.getAll());
+const dbPut = (o) => tx('readwrite', (s) => s.put(o));
+const dbDel = (id) => tx('readwrite', (s) => s.delete(id));
+const dbReplace = async (list) => { const d = await dbp; return new Promise((res, rej) => { const t = d.transaction('c', 'readwrite'), s = t.objectStore('c'); s.clear(); list.forEach((x) => s.put(x)); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
+
+/* ---------- Tanggal & usia ---------- */
+const D = (s) => new Date(s + 'T00:00:00');
+const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const today = () => iso(new Date());
+const fd = (s) => (s ? D(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+function addM(b, m) { const d = D(b), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + m); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); }
+function age(b, at) {
+  const a = D(b), z = at ? D(at) : new Date(); if (z < a) return 'belum lahir';
+  let y = z.getFullYear() - a.getFullYear(), m = z.getMonth() - a.getMonth(), d = z.getDate() - a.getDate();
+  if (d < 0) { m--; d += new Date(z.getFullYear(), z.getMonth(), 0).getDate(); } if (m < 0) { y--; m += 12; }
+  const t = y * 12 + m;
+  return t < 1 ? d + ' hari' : t < 24 ? t + ' bln' + (d ? ' ' + d + ' hr' : '') : y + ' th' + (m ? ' ' + m + ' bln' : '');
+}
+const mAge = (b, at) => (D(at) - D(b)) / 864e5 / 30.4375;
+
+/* ---------- Jadwal vaksin: [nama, usia (bulan), 0 = program Kemenkes / 1 = anjuran IDAI] ---------- */
+const VAX = [['Hepatitis B (HB-0)', 0, 0], ['BCG', 1, 0], ['Polio tetes 1', 1, 0], ['DPT-HB-Hib 1', 2, 0], ['Polio tetes 2', 2, 0], ['Rotavirus 1', 2, 1], ['PCV 1', 2, 1],
+  ['DPT-HB-Hib 2', 3, 0], ['Polio tetes 3', 3, 0], ['DPT-HB-Hib 3', 4, 0], ['Polio tetes 4', 4, 0], ['Polio suntik (IPV) 1', 4, 0], ['Rotavirus 2', 4, 1], ['PCV 2', 4, 1],
+  ['Influenza 1', 6, 1], ['PCV 3', 6, 1], ['Campak-Rubela (MR) 1', 9, 0], ['Polio suntik (IPV) 2', 9, 0], ['Japanese Encephalitis', 10, 1], ['PCV booster', 12, 1],
+  ['Varisela', 12, 1], ['Hepatitis A 1', 12, 1], ['MMR', 15, 1], ['DPT-HB-Hib lanjutan', 18, 0], ['Campak-Rubela (MR) 2', 18, 0], ['Hepatitis A 2', 18, 1], ['Tifoid', 24, 1],
+  ['Campak-Rubela & DT (kelas 1 SD)', 72, 0], ['Td (kelas 2 SD)', 84, 0], ['HPV (usia 9–14 tahun)', 108, 1]];
+const SUG = ['Tersenyum pertama', 'Mengangkat kepala', 'Tengkurap', 'Duduk sendiri', 'Merangkak', 'Berdiri', 'Melangkah pertama', 'Kata pertama', 'Gigi pertama', 'MPASI pertama', 'Lepas popok'];
+const CATS = ['Gerak (motorik)', 'Bahasa', 'Sosial & emosi', 'Makan & gigi', 'Lainnya'];
+const SEX = { L: 'Laki-laki', P: 'Perempuan' };
+
+/* ---------- Google Drive ---------- */
+const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
+const validId = (s) => (/\.apps\.googleusercontent\.com$/.test(String(s || '').trim()) ? String(s).trim() : '');
+const clientId = () => validId((window.ST_CONFIG || {}).GOOGLE_CLIENT_ID);
+const tokenValid = () => { const t = store.get('token'); return t && t.value && t.expires - 60000 > Date.now(); };
+
+function startAuth(after, silent) {
+  if (!clientId()) { toast('Client ID Google belum diisi di config.js', 5000); return; }
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') { toast('Login Google hanya bisa di alamat HTTPS'); return; }
+  const state = uid(); store.set('authState', state); store.set('after', after || 'backup'); store.set('silent', !!silent);
+  const p = new URLSearchParams({ client_id: clientId(), redirect_uri: appUrl(), response_type: 'token', scope: SCOPE, include_granted_scopes: 'true', state });
+  if (store.get('account')) p.set('login_hint', store.get('account'));
+  if (silent) p.set('prompt', 'none');
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + p;
+}
+function maybeAuto() {
+  if (!clientId() || !store.get('synced') || tokenValid() || navigator.onLine === false) return;
+  if (document.visibilityState === 'hidden' || document.querySelector('.ov.show')) return;
+  const now = Date.now();
+  if ((store.get('pause') || 0) > now || now - (store.get('try') || 0) < 6e5) return;
+  store.set('try', now); startAuth('refresh', true);
+}
+async function handleAuth() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (!p.has('access_token') && !p.has('error')) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  const ok = p.get('state') === store.get('authState'), after = store.get('after', 'backup'), silent = store.get('silent');
+  store.del('authState'); store.del('silent');
+  if (!ok || p.has('error') || !(p.get('scope') || '').includes(SCOPE)) {
+    if (silent) store.set('pause', Date.now() + 36e5); else toast('Login Google gagal atau izin Drive belum dicentang', 5000);
+    return;
+  }
+  store.set('token', { value: p.get('access_token'), expires: Date.now() + Number(p.get('expires_in') || 3600) * 1000 }); store.set('synced', 1); await fetchAccount();
+  if (after === 'restore') await restore(); else if (!silent || store.get('pending')) await backup(silent);
+}
+async function dfetch(url, opts = {}) {
+  const t = store.get('token');
+  const res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + t.value } });
+  if (res.status === 401) { store.del('token'); throw new Error('Sesi Google habis, coba lagi'); }
+  return res;
+}
+async function findBackup() {
+  const q = encodeURIComponent(`name='${BACKUP_FILENAME}' and trashed=false`);
+  const res = await dfetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime desc&fields=files(id,modifiedTime)&pageSize=5`);
+  if (!res.ok) throw new Error('Gagal mencari backup (' + res.status + ')');
+  return ((await res.json()).files || [])[0] || null;
+}
+async function upload(body) {
+  let id = store.get('fileId'); if (!id) { const f = await findBackup(); if (f) id = f.id; }
+  const H = { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'application/json' };
+  let init;
+  if (id) { init = await dfetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=resumable&fields=id`, { method: 'PATCH', headers: H, body: '{}' }); if (init.status === 404) { store.del('fileId'); id = null; } }
+  if (!id) init = await dfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'POST', headers: H, body: JSON.stringify({ name: BACKUP_FILENAME, mimeType: 'application/json' }) });
+  if (!init.ok) throw new Error('Gagal memulai upload (' + init.status + ')');
+  const url = init.headers.get('Location'); if (!url) throw new Error('Alamat upload tidak diterima');
+  const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body });
+  if (!put.ok) throw new Error('Upload gagal (' + put.status + ')');
+  store.set('fileId', (await put.json()).id);
+}
+const payload = () => JSON.stringify({ app: 'samudratumbuh', version: 1, exportedAt: new Date().toISOString(), children: R });
+let running = false, timer;
+async function backup(silent) {
+  if (!tokenValid()) { if (silent) { setPending(1); maybeAuto(); } else startAuth('backup'); return; }
+  if (!R.length && !store.get('last')) { toast('Belum ada data di perangkat ini, backup dibatalkan supaya backup lama aman', 5000); return; }
+  if (running) return; running = true;
+  try {
+    if (!silent) toast('Backup ke Google Drive…', 10000);
+    await upload(payload()); store.set('last', Date.now()); setPending(0); driveStatus();
+    toast('Backup berhasil ✓');
+  } catch (e) { setPending(1); toast(e.message, 5000); } finally { running = false; }
+}
+async function restore() {
+  if (!tokenValid()) { startAuth('restore'); return; }
+  try {
+    toast('Mencari backup…', 10000);
+    const f = await findBackup(); if (!f) { toast('Belum ada backup di Google Drive', 4000); return; }
+    const res = await dfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`);
+    if (!res.ok) throw new Error('Gagal mengunduh backup');
+    await applyData(await res.json(), true); store.set('fileId', f.id); store.set('last', Date.now()); setPending(0); driveStatus();
+  } catch (e) { toast(e.message, 5000); }
+}
+
+
+/* ---------- Avatar kartun ---------- */
+function avatar(c) {
+  if (c.photo) return `<div class="av"><img src="${c.photo}" alt=""></div>`;
+  const h = c.sex === 'L' ? 200 : c.sex === 'P' ? 345 : 150;
+  return `<div class="av" style="background:linear-gradient(135deg,hsl(${h} 80% 90%),hsl(${h} 70% 74%))"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="20" cy="58" r="6" fill="#FFE2B0"/><circle cx="80" cy="58" r="6" fill="#FFE2B0"/><circle cx="50" cy="58" r="31" fill="#FFF3DC"/><path d="M45 28c-2-10 12-10 11-1" stroke="#7A4B2A" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="39" cy="58" r="3.4" fill="#10303F"/><circle cx="61" cy="58" r="3.4" fill="#10303F"/><circle cx="32" cy="68" r="5" fill="#FFB3A7" opacity=".8"/><circle cx="68" cy="68" r="5" fill="#FFB3A7" opacity=".8"/><path d="M43 69q7 7 14 0" stroke="#10303F" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>`;
+}
+
+/* ---------- Daftar anak ---------- */
+let R = [], cur = null, tab = 'ring';
+const getC = () => R.find((x) => x.id === cur);
+const vp = (c) => { const p = c.vax.filter((v) => v.k === 0); return [p.filter((v) => v.date).length, p.length]; };
+const lastGr = (c) => [...c.gr].sort((a, b) => b.date.localeCompare(a.date))[0];
+const nextVax = (c) => c.vax.filter((v) => !v.date && v.m != null).sort((a, b) => a.m - b.m)[0];
+function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = 'none'), ms); }
+async function load() { R = (await dbAll()).sort((a, b) => a.created - b.created); renderList(); if (cur) { if (getC()) renderC(); else { cur = null; hide('ovC'); } } }
+function renderList() {
+  $('grid').innerHTML = R.length ? R.map((c) => { const [d, t] = vp(c); return `<button class="card" data-id="${c.id}">${avatar(c)}<div class="t"><b>${esc(c.name)}</b><span>${age(c.born)}${c.bw ? ' • lahir ' + esc(c.bw) + ' g' : ''}</span><span>Vaksin dasar ${d}/${t}</span></div></button>`; }).join('')
+    : `<div class="empty">${avatar({})}Belum ada data anak.<br>Ketuk “Anak baru” untuk mulai mencatat.</div>`;
+}
+$('grid').onclick = (e) => { const b = e.target.closest('.card'); if (b) { cur = b.dataset.id; tab = 'ring'; renderC(); show('ovC'); } };
+async function commit(c, msg) { c.updated = Date.now(); await dbPut(c); await load(); changed(); if (msg) toast(msg); }
+
+/* ---------- Jendela ---------- */
+const show = (id) => $(id).classList.add('show'), hide = (id) => $(id).classList.remove('show');
+['ovC', 'ovSet'].forEach((id) => $(id).addEventListener('click', (e) => { if (e.target === $(id)) hide(id); }));
+$('cClose').onclick = () => { cur = null; hide('ovC'); };
+let mSave, mDel, mPhoto = '', mMax = 1000;
+const v = (id) => $(id).value.trim();
+function openM(title, html, save, del) { $('mT').textContent = title; $('mB').innerHTML = html; mSave = save; mDel = del; $('mDel').style.display = del ? '' : 'none'; show('ovM'); }
+$('mOk').onclick = async () => { if (mSave && (await mSave()) === false) return; hide('ovM'); };
+$('mDel').onclick = async () => { if (!confirm('Hapus data ini?')) return; await mDel(); hide('ovM'); };
+$('mNo').onclick = () => hide('ovM');
+$('mB').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) $('fT').value = b.dataset.s; });
+$('mB').addEventListener('change', async (e) => {
+  if (e.target.id !== 'mFile' || !e.target.files[0]) return;
+  try { mPhoto = await readPhoto(e.target.files[0], mMax); const p = $('mPrev'); p.src = mPhoto; p.style.display = 'block'; } catch { toast('Foto tidak bisa dibaca'); }
+});
+function readPhoto(f, max) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => { const sc = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.75)); };
+    img.onerror = rej; img.src = url;
+  });
+}
+const photoField = (src) => `<label>Foto (opsional)</label><input id="mFile" type="file" accept="image/*"><img id="mPrev" class="prev" alt="" ${src ? `src="${src}"` : 'style="display:none"'}>`;
+
+/* ---------- Detail anak ---------- */
+const TABS = [['ring', 'Ringkasan'], ['ms', 'Perkembangan'], ['gr', 'Ukuran'], ['vx', 'Vaksin'], ['ph', 'Foto']];
+const kv = (k, val) => (val ? `<div class="kv"><span>${k}</span><b>${esc(val)}</b></div>` : '');
+function renderC() {
+  const c = getC();
+  $('cHead').innerHTML = `${avatar(c)}<div><h2>${esc(c.name)}</h2><span class="note">${[SEX[c.sex], age(c.born)].filter(Boolean).join(' • ')}</span></div>`;
+  $('cTabs').innerHTML = TABS.map(([k, l]) => `<button class="chip${k === tab ? ' on' : ''}" data-t="${k}">${l}</button>`).join('');
+  $('cBody').innerHTML = VIEWS[tab](c);
+}
+$('cTabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; renderC(); } };
+const VIEWS = {
+  ring(c) {
+    const g = lastGr(c), nx = nextVax(c), [d, t] = vp(c);
+    return `<div class="kvs">${kv('Tanggal lahir', fd(c.born))}${kv('Usia sekarang', age(c.born))}${kv('Jenis kelamin', SEX[c.sex])}${kv('Berat lahir', c.bw && c.bw + ' g')}${kv('Panjang lahir', c.bl && c.bl + ' cm')}${kv('Lingkar kepala lahir', c.hc && c.hc + ' cm')}${kv('Tempat lahir', c.place)}`
+      + `${g ? kv('Ukuran terakhir (' + fd(g.date) + ')', [g.w && g.w + ' kg', g.h && g.h + ' cm'].filter(Boolean).join(' • ')) : ''}${kv('Vaksin dasar', `${d} dari ${t} selesai`)}${nx ? kv('Vaksin berikutnya', `${nx.name}, ${fd(addM(c.born, nx.m))}`) : ''}${kv('Catatan perkembangan', c.ms.length + ' catatan')}${kv('Foto', c.ph.length + ' foto')}</div>`
+      + (c.note ? `<h3>Catatan</h3><p style="margin:0;white-space:pre-wrap">${esc(c.note)}</p>` : '')
+      + `<div class="btns"><button class="b d" data-act="delc">Hapus anak</button><button class="b p" data-act="edc">Ubah data</button></div>`;
+  },
+  ms(c) {
+    const l = [...c.ms].sort((a, b) => b.date.localeCompare(a.date));
+    return `<button class="b add" data-act="addms">＋ Catat perkembangan</button>` + (l.length ? l.map((m) => `<button class="item" data-act="ms" data-id="${m.id}"><b>${esc(m.title)}</b><span>${fd(m.date)} • usia ${age(c.born, m.date)} • ${esc(m.cat)}</span>${m.note ? `<p>${esc(m.note)}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan. Tulis hal-hal baru yang bisa dilakukan si kecil, misalnya tengkurap, duduk, atau kata pertama.</p>');
+  },
+  gr(c) {
+    const l = [...c.gr].sort((a, b) => b.date.localeCompare(a.date));
+    const pts = [...(c.bw ? [{ x: 0, y: c.bw / 1000 }] : []), ...c.gr.filter((g) => g.w).map((g) => ({ x: Math.max(0, mAge(c.born, g.date)), y: +g.w }))].sort((a, b) => a.x - b.x);
+    let chart = '';
+    if (pts.length > 1) {
+      const W = 320, H = 150, P = 30, xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), x0 = 0, x1 = Math.max(...xs, 1), y0 = Math.min(...ys) - 0.3, y1 = Math.max(...ys) + 0.3;
+      const X = (x) => P + ((x - x0) / (x1 - x0)) * (W - P - 10), Y = (y) => H - 22 - ((y - y0) / (y1 - y0)) * (H - 36);
+      chart = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik berat badan"><polyline points="${pts.map((p) => X(p.x).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="#2A8FA6" stroke-width="3" stroke-linejoin="round"/>${pts.map((p) => `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4" fill="#4FA85D"/>`).join('')}<text x="${P}" y="${H - 5}" font-size="10" fill="#5B7884">0</text><text x="${W - 10}" y="${H - 5}" font-size="10" fill="#5B7884" text-anchor="end">${x1.toFixed(0)} bln</text><text x="2" y="14" font-size="10" fill="#5B7884">${y1.toFixed(1)} kg</text><text x="2" y="${H - 24}" font-size="10" fill="#5B7884">${y0.toFixed(1)}</text></svg></div>`;
+    }
+    return `<button class="b add" data-act="addgr">＋ Catat ukuran</button>${chart}`
+      + l.map((g) => `<button class="item" data-act="gr" data-id="${g.id}"><b>${[g.w && g.w + ' kg', g.h && g.h + ' cm', g.hc && 'LK ' + g.hc + ' cm'].filter(Boolean).join(' • ')}</b><span>${fd(g.date)} • usia ${age(c.born, g.date)}</span></button>`).join('')
+      + (c.bw || c.bl ? `<div class="item"><b>Saat lahir: ${[c.bw && c.bw + ' g', c.bl && c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm'].filter(Boolean).join(' • ')}</b><span>${fd(c.born)}</span></div>` : '')
+      + '<p class="note">Bandingkan dengan grafik KMS atau tanyakan ke posyandu/dokter anak untuk menilai pertumbuhan.</p>';
+  },
+  vx(c) {
+    const [d, t] = vp(c), gl = (m) => (m == null ? 'Lainnya' : m === 0 ? 'Lahir' : m < 24 ? m + ' bulan' : m / 12 + ' tahun'), gs = {};
+    [...c.vax].sort((a, b) => (a.m ?? 999) - (b.m ?? 999)).forEach((x) => (gs[gl(x.m)] ||= []).push(x));
+    const st = (x) => {
+      if (x.date) return `<em class="ok">✓ Sudah ${fd(x.date)}</em>`; if (x.m == null) return '';
+      const due = addM(c.born, x.m), df = (D(due) - D(today())) / 864e5;
+      return `<em class="${df < 0 ? 'late' : df <= 30 ? 'soon' : ''}">${df < 0 ? 'Terlewat • ' : df <= 30 ? 'Segera • ' : 'Jadwal • '}${fd(due)}</em>`;
+    };
+    return `<b>Vaksin dasar: ${d} dari ${t} selesai</b><div class="bar"><i style="width:${t ? (d / t) * 100 : 0}%"></i></div><button class="b add" data-act="addvx">＋ Vaksin lain</button>`
+      + Object.entries(gs).map(([k, a]) => `<div class="gh">${k}</div>` + a.map((x) => `<button class="item" data-act="vx" data-id="${x.id}"><b>${esc(x.name)}</b>${x.k ? '<small>Anjuran IDAI</small>' : ''}${st(x)}${x.note ? `<span>${esc(x.note)}</span>` : ''}</button>`).join('')).join('')
+      + '<p class="note">Ketuk vaksin untuk mengisi tanggal. Jadwal mengikuti program Kemenkes dan anjuran IDAI; ikuti saran dokter atau bidan untuk jadwal anakmu.</p>';
+  },
+  ph(c) {
+    const l = [...c.ph].sort((a, b) => b.date.localeCompare(a.date));
+    return `<button class="b add" data-act="addph">＋ Tambah foto</button>` + (l.length ? `<div class="pgrid">${l.map((p) => `<button data-act="ph" data-id="${p.id}" aria-label="${esc(p.cap || 'Foto')}"><img src="${p.data}" alt=""></button>`).join('')}</div>` : '<p class="note">Belum ada foto. Foto bersifat opsional.</p>');
+  }
+};
+$('cBody').onclick = (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const c = getC(), id = b.dataset.id;
+  ({ edc: () => formChild(c), delc: () => delChild(c), addms: () => formMs(c), ms: () => formMs(c, id), addgr: () => formGr(c), gr: () => formGr(c, id), addvx: () => formVx(c), vx: () => formVx(c, id), addph: () => formPh(c), ph: () => formPh(c, id) })[b.dataset.act]();
+};
+
+/* ---------- Formulir ---------- */
+function formChild(c) {
+  c = c || {}; mPhoto = c.photo || ''; mMax = 600;
+  openM(c.id ? 'Ubah data anak' : 'Anak baru', `<label>Nama anak</label><input id="fN" maxlength="60" value="${esc(c.name)}">
+    <div class="row"><div><label>Jenis kelamin</label><select id="fS"><option value="">-</option><option value="L"${c.sex === 'L' ? ' selected' : ''}>Laki-laki</option><option value="P"${c.sex === 'P' ? ' selected' : ''}>Perempuan</option></select></div>
+    <div><label>Tanggal lahir</label><input id="fB" type="date" max="${today()}" value="${c.born || ''}"></div></div>
+    <div class="row"><div><label>Berat lahir (gram)</label><input id="fW" type="number" min="0" inputmode="numeric" value="${esc(c.bw)}"></div>
+    <div><label>Panjang lahir (cm)</label><input id="fL" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.bl)}"></div></div>
+    <div class="row"><div><label>Lingkar kepala (cm)</label><input id="fH" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.hc)}"></div>
+    <div><label>Tempat lahir</label><input id="fP" value="${esc(c.place)}" placeholder="RS / bidan"></div></div>
+    <label>Catatan</label><textarea id="fNote">${esc(c.note)}</textarea>${photoField(c.photo)}`, async () => {
+    if (!v('fN')) { toast('Nama anak wajib diisi'); return false; }
+    if (!$('fB').value) { toast('Tanggal lahir wajib diisi'); return false; }
+    const isNew = !c.id, o = isNew ? { id: uid(), created: Date.now(), ms: [], gr: [], ph: [], vax: VAX.map(([name, m, k]) => ({ id: uid(), name, m, k, date: '', note: '' })) } : c;
+    Object.assign(o, { name: v('fN'), sex: $('fS').value, born: $('fB').value, bw: v('fW'), bl: v('fL'), hc: v('fH'), place: v('fP'), note: v('fNote'), photo: mPhoto });
+    await commit(o, 'Tersimpan'); if (isNew) { cur = o.id; tab = 'ring'; renderC(); show('ovC'); }
+  });
+}
+async function delChild(c) {
+  if (!confirm(`Hapus semua data ${c.name}? Ini tidak bisa dibatalkan.`)) return;
+  await dbDel(c.id); cur = null; hide('ovC'); await load(); changed(); toast('Data dihapus');
+}
+function formMs(c, id) {
+  const m = c.ms.find((x) => x.id === id) || {};
+  openM(id ? 'Ubah catatan' : 'Catatan perkembangan', `<label>Tanggal</label><input id="fD" type="date" value="${m.date || today()}">
+    <label>Apa yang terjadi?</label><input id="fT" maxlength="80" value="${esc(m.title)}" placeholder="Contoh: Tengkurap pertama kali"><div class="sug">${SUG.map((s) => `<button type="button" class="chip" data-s="${s}">${s}</button>`).join('')}</div>
+    <label>Kategori</label><select id="fC">${CATS.map((x) => `<option${x === m.cat ? ' selected' : ''}>${x}</option>`).join('')}</select>
+    <label>Catatan</label><textarea id="fN">${esc(m.note)}</textarea>`, async () => {
+    if (!v('fT') || !$('fD').value) { toast('Tanggal dan isi catatan wajib diisi'); return false; }
+    const o = { id: id || uid(), date: $('fD').value, title: v('fT'), cat: $('fC').value, note: v('fN') };
+    c.ms = id ? c.ms.map((x) => (x.id === id ? o : x)) : [...c.ms, o]; await commit(c, 'Tersimpan');
+  }, id && (async () => { c.ms = c.ms.filter((x) => x.id !== id); await commit(c); }));
+}
+function formGr(c, id) {
+  const g = c.gr.find((x) => x.id === id) || {};
+  openM(id ? 'Ubah ukuran' : 'Catat ukuran', `<label>Tanggal diukur</label><input id="fD" type="date" value="${g.date || today()}">
+    <div class="row"><div><label>Berat (kg)</label><input id="fW" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(g.w)}"></div>
+    <div><label>Tinggi/panjang (cm)</label><input id="fH" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(g.h)}"></div></div>
+    <label>Lingkar kepala (cm)</label><input id="fK" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(g.hc)}">`, async () => {
+    if (!$('fD').value || !(v('fW') || v('fH') || v('fK'))) { toast('Isi tanggal dan minimal satu ukuran'); return false; }
+    const o = { id: id || uid(), date: $('fD').value, w: v('fW'), h: v('fH'), hc: v('fK') };
+    c.gr = id ? c.gr.map((x) => (x.id === id ? o : x)) : [...c.gr, o]; await commit(c, 'Tersimpan');
+  }, id && (async () => { c.gr = c.gr.filter((x) => x.id !== id); await commit(c); }));
+}
+function formVx(c, id) {
+  const x = c.vax.find((y) => y.id === id) || { custom: 1, date: today() };
+  openM(id ? 'Vaksin' : 'Vaksin lain', (x.custom ? `<label>Nama vaksin</label><input id="fT" maxlength="60" value="${esc(x.name)}">` : `<p style="margin:0"><b>${esc(x.name)}</b><br><span class="note">Jadwal: ${x.m === 0 ? 'saat lahir' : 'usia ' + x.m + ' bulan, sekitar ' + fd(addM(c.born, x.m))}</span></p>`)
+    + `<label>Tanggal diberikan (kosongkan jika belum)</label><input id="fD" type="date" value="${x.date || ''}"><label>Catatan (tempat, nomor batch, reaksi)</label><textarea id="fN" style="min-height:60px">${esc(x.note)}</textarea>`, async () => {
+    if (x.custom && !v('fT')) { toast('Nama vaksin wajib diisi'); return false; }
+    if (id) { x.date = $('fD').value; x.note = v('fN'); if (x.custom) x.name = v('fT'); } else c.vax.push({ id: uid(), name: v('fT'), m: null, k: 0, custom: 1, date: $('fD').value, note: v('fN') });
+    await commit(c, 'Tersimpan');
+  }, x.custom && id && (async () => { c.vax = c.vax.filter((y) => y.id !== id); await commit(c); }));
+}
+function formPh(c, id) {
+  const p = c.ph.find((x) => x.id === id) || {}; mPhoto = p.data || ''; mMax = 1000;
+  openM(id ? 'Foto' : 'Tambah foto', `${photoField(p.data)}<label>Tanggal</label><input id="fD" type="date" value="${p.date || today()}"><label>Keterangan</label><input id="fN" maxlength="120" value="${esc(p.cap)}">`, async () => {
+    if (!mPhoto) { toast('Pilih foto dulu'); return false; }
+    const o = { id: id || uid(), date: $('fD').value || today(), cap: v('fN'), data: mPhoto };
+    c.ph = id ? c.ph.map((x) => (x.id === id ? o : x)) : [...c.ph, o]; await commit(c, 'Foto tersimpan');
+  }, id && (async () => { c.ph = c.ph.filter((x) => x.id !== id); await commit(c); }));
+}
+$('fab').onclick = () => formChild();
+
+function setPending(v) { store.set('pending', !!v); $('banner').style.display = v ? 'block' : 'none'; }
+function changed() { setPending(1); clearTimeout(timer); if (tokenValid()) timer = setTimeout(() => backup(true), 4000); }
+$('banner').onclick = () => backup();
+async function fetchAccount() {
+  try {
+    const res = await dfetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)');
+    const u = res.ok ? (await res.json()).user : null;
+    if (u && u.emailAddress) store.set('account', u.emailAddress);
+  } catch {}
+  driveStatus();
+}
+$('bOut').onclick = () => {
+  if (!confirm('Putuskan akun Google dari aplikasi ini? Data di perangkat tidak dihapus.')) return;
+  ['token', 'account', 'fileId', 'synced', 'last'].forEach((k) => store.del(k)); driveStatus(); toast('Akun diputuskan');
+};
+function driveStatus() {
+  const l = store.get('last'), a = store.get('account');
+  $('acct').style.display = a ? 'block' : 'none'; $('acct').textContent = a ? '☁️ Tersambung ke Google: ' + a : '';
+  $('bOut').style.display = a || store.get('synced') ? '' : 'none';
+  $('driveStatus').innerHTML = (a ? `Akun Google: <b>${esc(a)}</b><br>` : 'Akun Google: belum tersambung<br>') + (!clientId() ? '⚠️ Client ID Google belum diisi di config.js. Backup ke file tetap bisa dipakai.' : l ? 'Backup terakhir: ' + new Date(l).toLocaleString('id-ID') : 'Belum pernah dibackup ke Google Drive.');
+}
+
+
+
+/* ---------- Pengaturan, ekspor, impor ---------- */
+async function applyData(d) {
+  if (!d || d.app !== 'samudratumbuh' || !Array.isArray(d.children)) { toast('File ini bukan backup SamudraTumbuh', 4000); return; }
+  const warn = store.get('pending') ? '\n\nPerhatian: ada perubahan di perangkat ini yang belum dibackup dan akan hilang.' : '';
+  if (!confirm(`Pulihkan data ${d.children.length} anak? Semua data di perangkat ini akan diganti.` + warn)) return;
+  await dbReplace(d.children); cur = null; hide('ovC'); await load(); toast('Data dipulihkan ✓');
+}
+$('btnSet').onclick = () => { driveStatus(); $('appUrl').textContent = appUrl(); show('ovSet'); };
+$('sClose').onclick = () => hide('ovSet');
+$('bBackup').onclick = () => { hide('ovSet'); backup(); };
+$('bRestore').onclick = () => { hide('ovSet'); restore(); };
+function dl(name, mime, body) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: mime })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+const stamp = () => today();
+$('bExport').onclick = () => dl(BACKUP_FILENAME, 'application/json', payload());
+$('bImport').onclick = () => $('impFile').click();
+$('impFile').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { hide('ovSet'); await applyData(JSON.parse(await f.text())); changed(); } catch { toast('File tidak bisa dibaca', 4000); }
+  e.target.value = '';
+};
+const byDate = (a, b) => a.date.localeCompare(b.date);
+const ukur = (g) => [g.w && 'BB ' + g.w + ' kg', g.h && 'TB ' + g.h + ' cm', g.hc && 'LK ' + g.hc + ' cm'].filter(Boolean).join(', ');
+const lahir = (c) => [c.bw && 'BB ' + c.bw + ' g', c.bl && 'PB ' + c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm', c.place].filter(Boolean).join(', ');
+const cell = (s) => esc(s).replace(/\n/g, '<br>');
+$('bXls').onclick = () => {
+  if (!R.length) { toast('Belum ada data untuk diunduh'); return; }
+  const rows = [];
+  R.forEach((c) => {
+    rows.push([c.name, 'Lahir', fd(c.born), lahir(c)]);
+    [...c.gr].sort(byDate).forEach((g) => rows.push([c.name, 'Ukuran', fd(g.date), ukur(g) + ' (usia ' + age(c.born, g.date) + ')']));
+    [...c.ms].sort(byDate).forEach((m) => rows.push([c.name, 'Perkembangan', fd(m.date), m.title + (m.note ? ': ' + m.note : '') + ' (usia ' + age(c.born, m.date) + ')']));
+    [...c.vax].sort((a, b) => (a.m ?? 999) - (b.m ?? 999)).forEach((x) => rows.push([c.name, 'Vaksin', x.date ? fd(x.date) : 'Belum', x.name + (x.note ? ': ' + x.note : '')]));
+  });
+  dl(`samudratumbuh-${stamp()}.xls`, 'application/vnd.ms-excel', '\ufeff' + `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1"><tr>${['Nama anak', 'Jenis', 'Tanggal', 'Keterangan'].map((h) => `<th style="background:#2A8FA6;color:#fff">${h}</th>`).join('')}</tr>${rows.map((r) => '<tr>' + r.map((x) => `<td style="vertical-align:top">${cell(x)}</td>`).join('') + '</tr>').join('')}</table></body></html>`);
+  toast('Excel diunduh ✓');
+};
+$('bDoc').onclick = () => {
+  if (!R.length) { toast('Belum ada data untuk diunduh'); return; }
+  const tb = (h, r) => r.length ? `<h3>${h}</h3><table border="1" cellpadding="4" style="border-collapse:collapse">${r.map((x) => '<tr>' + x.map((y) => `<td>${cell(y)}</td>`).join('') + '</tr>').join('')}</table>` : '';
+  const out = R.map((c, i) => `<h1 style="color:#2A8FA6;page-break-before:${i ? 'always' : 'auto'}">${esc(c.name)}</h1><p>${[SEX[c.sex], 'lahir ' + fd(c.born), 'usia ' + age(c.born)].filter(Boolean).join(' | ')}<br>${esc(lahir(c))}</p>${c.note ? `<p><i>${esc(c.note)}</i></p>` : ''}`
+    + tb('Ukuran', [...c.gr].sort(byDate).map((g) => [fd(g.date), ukur(g)]))
+    + tb('Perkembangan', [...c.ms].sort(byDate).map((m) => [fd(m.date), m.title + (m.note ? ': ' + m.note : ''), age(c.born, m.date)]))
+    + tb('Vaksin', [...c.vax].sort((a, b) => (a.m ?? 999) - (b.m ?? 999)).map((x) => [x.name, x.date ? fd(x.date) : 'Belum', x.note || '']))).join('');
+  dl(`samudratumbuh-${stamp()}.doc`, 'application/msword', '\ufeff' + `<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,sans-serif}</style></head><body><h1 style="font-size:26pt">SamudraTumbuh</h1><p>Catatan tumbuh kembang, diunduh ${stamp()}</p>${out}</body></html>`);
+  toast('Word diunduh ✓');
+};
+
+/* ---------- Mulai ---------- */
+(async () => {
+  await load(); setPending(store.get('pending')); driveStatus();
+  await handleAuth();
+  if (tokenValid() && !store.get('account')) fetchAccount();
+  if (store.get('pending') && tokenValid()) backup(true); else if (store.get('pending')) maybeAuto();
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
