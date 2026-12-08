@@ -53,8 +53,9 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Data lokal ada di IndexedDB per perangkat/browser; HP dan laptop tidak sinkron otomatis, tapi bisa saling pulihkan lewat backup.
 - Foto dikecilkan maks. 1000 px (JPEG 75%); foto profil 600 px. File backup: `samudratumbuh-backup.json`. Izin Google hanya `drive.file`.
 - Jadwal vaksin hanya pengingat umum. Ikuti jadwal dari dokter anak, bidan, atau buku KIA.
-- Setelah mengubah file, naikkan versi `CACHE` di `sw.js` (mis. `samudratumbuh-v2`).
+- Setelah mengubah file, naikkan versi `CACHE` di `sw.js` (mis. `samudratumbuh-v3`).
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.1.0: tema warna biru pastel.
 - 1.0.0: versi pertama.
