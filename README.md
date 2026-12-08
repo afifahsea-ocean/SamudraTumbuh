@@ -38,11 +38,12 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - **Laptop**: buka alamat yang sama di Chrome/Edge/Safari; di Chrome/Edge ada ikon Install di kolom alamat.
 
 ### D. Pakai
-- **Anak baru**: isi nama, jenis kelamin, tanggal lahir, berat lahir (gram), panjang lahir, lingkar kepala, tempat lahir. Foto opsional.
+- **Anak baru**: nama, jenis kelamin, tanggal dan jam lahir, usia kehamilan, berat/panjang/lingkar kepala lahir, tempat dan kota lahir, dokter/bidan penolong, jenis persalinan (normal/sesar/vakum), biaya persalinan dan penanggungnya (pribadi/BPJS/asuransi), catatan persalinan. Foto opsional. Semua bisa diubah lagi lewat Ringkasan → Ubah data.
 - **Ringkasan**: usia sekarang, data lahir, ukuran terakhir, kemajuan vaksin, dan vaksin berikutnya.
 - **Perkembangan**: catat hal baru yang bisa dilakukan anak (tengkurap, duduk, kata pertama, dll.) lengkap dengan tanggal dan usia saat itu. Ada tombol saran cepat.
 - **Ukuran**: catat berat, tinggi/panjang, dan lingkar kepala dari waktu ke waktu. Grafik berat badan muncul otomatis.
 - **Vaksin**: 30 vaksin sudah terisi sesuai usia (program Kemenkes dan anjuran IDAI). Tanggal jadwal dihitung dari tanggal lahir; ketuk vaksin untuk mengisi tanggal pemberian dan catatan. Status: Sudah, Segera, Terlewat. Vaksin lain bisa ditambah sendiri.
+- **Kunjungan**: riwayat ke dokter (kontrol, sakit, IGD, rawat inap): tanggal, keluhan/diagnosis, dokter, tempat, obat, dan biaya.
 - **Foto**: galeri per anak, dengan tanggal dan keterangan.
 - **Backup**: ⚙️ → Backup sekarang (pertama kali diminta login Google dan centang izin Drive). Setelah itu backup otomatis tiap ada perubahan.
 - **Pulihkan** (HP/laptop baru): ⚙️ → Pulihkan dari Google Drive.
@@ -53,9 +54,10 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Data lokal ada di IndexedDB per perangkat/browser; HP dan laptop tidak sinkron otomatis, tapi bisa saling pulihkan lewat backup.
 - Foto dikecilkan maks. 1000 px (JPEG 75%); foto profil 600 px. File backup: `samudratumbuh-backup.json`. Izin Google hanya `drive.file`.
 - Jadwal vaksin hanya pengingat umum. Ikuti jadwal dari dokter anak, bidan, atau buku KIA.
-- Setelah mengubah file, naikkan versi `CACHE` di `sw.js` (mis. `samudratumbuh-v3`).
+- Setelah mengubah file, naikkan versi `CACHE` di `sw.js` (mis. `samudratumbuh-v4`).
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.2.0: data kelahiran lengkap (tempat, jenis persalinan, biaya), dokter/tempat/biaya per vaksin, tab Kunjungan dokter, rekap biaya, ekspor ikut diperbarui. Data lama tetap aman.
 - 1.1.0: tema warna biru pastel.
 - 1.0.0: versi pertama.
