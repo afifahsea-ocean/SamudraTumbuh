@@ -191,7 +191,7 @@ const sum = (a) => (a || []).reduce((t, x) => t + (+x.cost || 0), 0);
 /* ---------- Google Drive ---------- */
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 const validId = (s) => (/\.apps\.googleusercontent\.com$/.test(String(s || '').trim()) ? String(s).trim() : '');
-const clientId = () => validId((window.ST_CONFIG || {}).GOOGLE_CLIENT_ID);
+const clientId = () => validId((window.ST_CONFIG || window.PR_CONFIG || {}).GOOGLE_CLIENT_ID);
 const tokenValid = () => { const t = store.get('token'); return t && t.value && t.expires - 60000 > Date.now(); };
 
 function startAuth(after, silent) {
