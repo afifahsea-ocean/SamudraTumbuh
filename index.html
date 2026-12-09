@@ -280,7 +280,7 @@ function avatar(c) {
 }
 
 /* ---------- Daftar anak ---------- */
-const normLib = (l) => { l = l || {}; return { id: 'lib', vb: l.vb || [], vd: l.vd || [], bk: l.bk || [], lk: l.lk || [], pk: l.pk || [] }; };
+const normLib = (l) => { l = l || {}; return { id: 'lib', vb: l.vb || [], vd: l.vd || [], bk: [...(l.bk || []), ...(l.lk || []).map((x) => ({ id: x.id, ti: x.ti, url: x.url, note: x.note }))], pk: l.pk || [] }; };
 let L = normLib(), R = [], cur = null, tab = 'ring';
 const getC = () => R.find((x) => x.id === cur);
 const vp = (c) => { const p = c.vax.filter((v) => v.k === 0); return [p.filter((v) => v.date).length, p.length]; };
@@ -541,7 +541,8 @@ function driveStatus() {
 
 
 /* ---------- Pustaka & vitamin ---------- */
-const LT = [['vb', 'Vitamin lahir'], ['vd', 'Vitamin harian'], ['bk', 'Buku'], ['lk', 'Link bacaan'], ['pk', 'Perkap newborn']];
+const LT = [['vb', 'Vitamin kehamilan'], ['vd', 'Vitamin anak'], ['bk', 'Bacaan'], ['pk', 'Perkap newborn']];
+const TRI = ['', 'Sebelum hamil', 'Trimester 1', 'Trimester 2', 'Trimester 3', 'Lainnya'];
 let ltab = 'vb';
 const safeUrl = (u) => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const p = new URL(u); return /^https?:$/.test(p.protocol) ? p.href : ''; } catch { return ''; } };
 const chName = (id) => { const i = R.findIndex((x) => x.id === id); return i < 0 ? 'Anak (sudah dihapus)' : `Anak ${i + 1} • ${R[i].name}`; };
@@ -552,16 +553,17 @@ const empty = (t) => `<p class="note">${t}</p>`;
 const opts = (a, val) => a.map((o) => `<option${o === val ? ' selected' : ''}>${o}</option>`).join('');
 const acts = (id, extra) => `<div class="acts">${extra || ''}<button class="b s" data-act="le" data-id="${id}">Ubah</button></div>`;
 const LV = {
-  async vb() { return grp(L.vb, (x) => `<button class="item" data-act="le" data-id="${x.id}"><b>${esc(x.vit)}</b><span>${[x.fase, x.dose && 'dosis ' + x.dose, x.date && fd(x.date)].filter(Boolean).map(esc).join(' • ')}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`) || empty('Belum ada catatan. Simpan vitamin/suplemen sekitar kehamilan dan kelahiran untuk tiap anak (anak 1, anak 2, dst): fase, nama vitamin, dan dosisnya.'); },
+  async vb() { return grp(L.vb, (x) => `<button class="item" data-act="le" data-id="${x.id}"><b>${esc(x.vit)}</b><span>${[x.fase, x.dose && 'dosis ' + x.dose, x.date && fd(x.date)].filter(Boolean).map(esc).join(' • ')}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`) || empty('Belum ada catatan. Simpan vitamin/suplemen yang diminum selama kehamilan untuk tiap anak (anak 1, anak 2, dst): nama vitamin, dosis, dan trimesternya.'); },
   async vd() {
     return grp([...L.vd].sort((a, b) => +a.a - +b.a), (x) => { const c = R.find((r) => r.id === x.ch), m = c ? mAge(c.born, today()) : -1, on = c && m >= +x.a && (x.b === '' || m <= +x.b);
-      return `<button class="item" data-act="le" data-id="${x.id}"><b>Usia ${rng(x.a, x.b)}: ${esc(x.vit)}</b>${on ? '<em class="now">● Sesuai usia sekarang</em>' : ''}<span>${x.dose ? 'Dosis ' + esc(x.dose) : ''}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`; }) || empty('Belum ada catatan. Tulis per usia: vitamin apa dan dosisnya berapa, untuk tiap anak.');
+      return `<button class="item" data-act="le" data-id="${x.id}"><b>Usia ${rng(x.a, x.b)}: ${esc(x.vit)}</b>${on ? '<em class="now">● Sesuai usia sekarang</em>' : ''}<span>${x.dose ? 'Dosis ' + esc(x.dose) : ''}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`; }) || empty('Belum ada catatan. Tulis per usia anak: vitamin apa dan dosisnya berapa, untuk tiap anak.');
   },
   async bk() {
     const ks = await fileKeys();
-    return L.bk.map((x) => `<div class="item"><b>${esc(x.ti)}</b><span>${[x.au, x.fn && x.fn + ' (' + (x.size / 1048576).toFixed(1) + ' MB)'].filter(Boolean).map(esc).join(' • ')}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}${acts(x.id, ks.includes(x.id) ? `<button class="b s p" data-act="bo" data-id="${x.id}">Buka</button>` : x.fn ? '<span class="note">File belum ada di perangkat ini, unggah ulang lewat Ubah</span>' : '')}</div>`).join('') + empty('File buku disimpan di perangkat ini saja (tidak ikut backup Google Drive karena ukurannya besar). Judul dan catatannya tetap ikut backup.');
+    return L.bk.map((x) => { const u = safeUrl(x.url), hf = ks.includes(x.id); return `<div class="item"><b>${esc(x.ti)}</b><span>${[x.au, x.fn && x.fn + ' (' + (x.size / 1048576).toFixed(1) + ' MB)'].filter(Boolean).map(esc).join(' • ')}</span>${u ? `<span>${esc(u)}</span>` : ''}${x.note ? `<p>${esc(x.note)}</p>` : ''}${acts(x.id, (hf ? `<button class="b s p" data-act="bo" data-id="${x.id}">Buka file</button>` : x.fn ? '<span class="note">File belum ada di perangkat ini</span>' : '') + (u ? `<a class="b s p" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka link</a>` : ''))}</div>`; }).join('')
+      + (L.bk.length ? '' : empty('Belum ada bacaan. Simpan buku, artikel, atau video: isi link jika ada, dan unggah file buku jika ada.'))
+      + (L.bk.some((x) => x.fn) ? empty('File buku disimpan di perangkat ini saja (tidak ikut backup Google Drive karena ukurannya besar). Judul, link, dan catatannya tetap ikut backup.') : '');
   },
-  async lk() { return L.lk.map((x) => `<div class="item"><b>${esc(x.ti)}</b><span>${esc(x.url)}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}${acts(x.id, `<a class="b s p" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">Buka</a>`)}</div>`).join('') || empty('Belum ada link. Simpan alamat artikel, video, atau situs bacaan yang berguna.'); },
   async pk() {
     const t = L.pk.reduce((a, x) => a + (+x.price || 0), 0);
     return (t ? `<p class="note" style="margin:0 0 10px">Total harga tercatat: <b>${rp(t)}</b></p>` : '') + (L.pk.map((x) => `<div class="item"><b>${esc(x.nm)}</b><span>${[x.brand, x.price && rp(x.price)].filter(Boolean).map(esc).join(' • ')}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}${acts(x.id, safeUrl(x.url) ? `<a class="b s p" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">Buka link</a>` : '')}</div>`).join('') || empty('Belum ada data. Catat jenis perlengkapan newborn, merek, harga, dan link tokonya.'));
@@ -569,22 +571,21 @@ const LV = {
 };
 async function renderL() {
   $('lTabs').innerHTML = LT.map(([k, l]) => `<button class="chip${k === ltab ? ' on' : ''}" data-t="${k}">${l}</button>`).join('');
-  const add = { vb: 'Catat vitamin kelahiran', vd: 'Catat vitamin harian', bk: 'Tambah buku', lk: 'Tambah link', pk: 'Tambah perlengkapan' }[ltab];
+  const add = { vb: 'Catat vitamin kehamilan', vd: 'Catat vitamin anak', bk: 'Tambah bacaan (link / buku)', pk: 'Tambah perlengkapan' }[ltab];
   $('lBody').innerHTML = ((ltab === 'vb' || ltab === 'vd') && !R.length ? empty('Tambahkan data anak dulu (tombol “Anak baru”) supaya catatan bisa dikelompokkan per anak.') : `<button class="b add" data-act="la">＋ ${add}</button>`) + (await LV[ltab]());
 }
 async function libCommit(msg) { await libPut(L); changed(); if (msg) toast(msg); await renderL(); }
 function formL(k, id) {
   const x = L[k].find((y) => y.id === id) || {};
   const F = {
-    vb: { h: `${childSel(x.ch)}<label>Fase</label><select id="fF">${opts(['Masa kehamilan', 'Saat persalinan', 'Bayi baru lahir', 'Ibu nifas/menyusui', 'Lainnya'], x.fase)}</select><label>Vitamin / suplemen</label><input id="fV" value="${esc(x.vit)}" placeholder="Contoh: Vitamin K1 injeksi"><label>Dosis</label><input id="fDo" value="${esc(x.dose)}"><label>Tanggal (opsional)</label><input id="fD" type="date" value="${x.date || ''}"><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ ch: $('fCh').value, fase: $('fF').value, vit: v('fV'), dose: v('fDo'), date: $('fD').value, note: v('fN') }), ok: (o) => o.vit && o.ch },
+    vb: { h: `${childSel(x.ch)}<label>Trimester</label><select id="fF">${opts(x.fase && !TRI.includes(x.fase) ? [...TRI, x.fase] : TRI, x.fase)}</select><label>Vitamin / suplemen</label><input id="fV" value="${esc(x.vit)}" placeholder="Contoh: Asam folat"><label>Dosis</label><input id="fDo" value="${esc(x.dose)}"><label>Tanggal (opsional)</label><input id="fD" type="date" value="${x.date || ''}"><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ ch: $('fCh').value, fase: $('fF').value, vit: v('fV'), dose: v('fDo'), date: $('fD').value, note: v('fN') }), ok: (o) => o.vit && o.ch },
     vd: { h: `${childSel(x.ch)}<div class="row"><div><label>Mulai usia (bulan)</label><input id="fA" type="number" min="0" inputmode="numeric" value="${esc(x.a)}"></div><div><label>Sampai usia (bulan)</label><input id="fB" type="number" min="0" inputmode="numeric" value="${esc(x.b)}" placeholder="kosong = berlanjut"></div></div><label>Vitamin</label><input id="fV" value="${esc(x.vit)}"><label>Dosis</label><input id="fDo" value="${esc(x.dose)}" placeholder="Contoh: 1 x 0,5 ml sehari"><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ ch: $('fCh').value, a: v('fA'), b: v('fB'), vit: v('fV'), dose: v('fDo'), note: v('fN') }), ok: (o) => o.vit && o.ch && o.a !== '' },
-    bk: { h: `<label>Judul buku</label><input id="fT" value="${esc(x.ti)}"><label>Penulis (opsional)</label><input id="fAu" value="${esc(x.au)}"><label>File buku (PDF, gambar, EPUB, dll. maks. 30 MB)</label><input id="fBk" type="file">${x.fn ? `<p class="note">File sekarang: ${esc(x.fn)}. Pilih file lain untuk mengganti.</p>` : ''}<label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => { const f = $('fBk').files[0], o = { ti: v('fT'), au: v('fAu'), note: v('fN') }; if (f) { if (f.size > 30e6) { toast('File terlalu besar (maks. 30 MB)'); return null; } Object.assign(o, { fn: f.name, size: f.size, blob: f }); } return o; }, ok: (o) => o.ti },
-    lk: { h: `<label>Judul</label><input id="fT" value="${esc(x.ti)}"><label>Link (alamat web)</label><input id="fU" type="url" value="${esc(x.url)}" placeholder="https://..."><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ ti: v('fT'), url: safeUrl(v('fU')), note: v('fN') }), ok: (o) => o.ti && o.url },
+    bk: { h: `<label>Judul</label><input id="fT" value="${esc(x.ti)}" placeholder="Judul buku / artikel / video"><label>Penulis (opsional)</label><input id="fAu" value="${esc(x.au)}"><label>Link (opsional)</label><input id="fU" type="url" value="${esc(x.url)}" placeholder="https://..."><label>File buku (opsional; PDF, gambar, EPUB, dll. maks. 30 MB)</label><input id="fBk" type="file">${x.fn ? `<p class="note">File sekarang: ${esc(x.fn)}. Pilih file lain untuk mengganti.</p>` : ''}<label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => { const f = $('fBk').files[0], raw = v('fU'), url = safeUrl(raw); if (raw && !url) { toast('Link tidak valid'); return null; } const o = { ti: v('fT'), au: v('fAu'), url, note: v('fN') }; if (f) { if (f.size > 30e6) { toast('File terlalu besar (maks. 30 MB)'); return null; } Object.assign(o, { fn: f.name, size: f.size, blob: f }); } return o; }, ok: (o) => o.ti },
     pk: { h: `<label>Jenis / nama perlengkapan</label><input id="fT" value="${esc(x.nm)}" placeholder="Contoh: Stroller, bedong, pompa ASI"><div class="row"><div><label>Merek</label><input id="fBr" value="${esc(x.brand)}"></div><div><label>Harga (Rp)</label><input id="fP" type="number" min="0" inputmode="numeric" value="${esc(x.price)}"></div></div><label>Link (opsional)</label><input id="fU" type="url" value="${esc(x.url)}" placeholder="https://..."><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ nm: v('fT'), brand: v('fBr'), price: v('fP'), url: safeUrl(v('fU')), note: v('fN') }), ok: (o) => o.nm }
   }[k];
-  openM({ vb: 'Vitamin kelahiran', vd: 'Vitamin harian', bk: 'Buku', lk: 'Link bacaan', pk: 'Perlengkapan newborn' }[k], F.h, async () => {
+  openM({ vb: 'Vitamin kehamilan', vd: 'Vitamin anak', bk: 'Bacaan', pk: 'Perlengkapan newborn' }[k], F.h, async () => {
     const o = F.get(); if (!o) return false;
-    if (!F.ok(o)) { toast(k === 'lk' ? 'Judul dan link yang valid wajib diisi' : 'Lengkapi isian yang wajib'); return false; }
+    if (!F.ok(o)) { toast('Lengkapi isian yang wajib'); return false; }
     const nid = id || uid(); if (o.blob) { await filePut({ id: nid, blob: o.blob, type: o.blob.type }); delete o.blob; }
     L[k] = id ? L[k].map((y) => (y.id === id ? { ...y, ...o } : y)) : [...L[k], { ...o, id: nid }]; await libCommit('Tersimpan');
   }, id && (async () => { if (k === 'bk') await fileDel(id); L[k] = L[k].filter((y) => y.id !== id); await libCommit(); }));
@@ -628,10 +629,9 @@ const kdet = (x) => [x.kind, x.title, x.dr, x.pl, x.note].filter(Boolean).join('
 const cdet = (x, i, h) => ['Kontrol ke-' + (i + 1), h && gaAt(h, x.date), x.pl, x.dr, x.note].filter(Boolean).join(', ');
 const cell = (s) => esc(s).replace(/\n/g, '<br>');
 const libRows = () => [
-  ...L.vb.map((x) => [chName(x.ch), 'Vitamin lahir', x.date ? fd(x.date) : '', [x.fase, x.vit, x.dose && 'dosis ' + x.dose, x.note].filter(Boolean).join(', '), '']),
-  ...L.vd.map((x) => [chName(x.ch), 'Vitamin harian', '', ['usia ' + rng(x.a, x.b), x.vit, x.dose && 'dosis ' + x.dose, x.note].filter(Boolean).join(', '), '']),
-  ...L.bk.map((x) => ['-', 'Buku', '', [x.ti, x.au, x.note].filter(Boolean).join(', '), '']),
-  ...L.lk.map((x) => ['-', 'Link bacaan', '', [x.ti, x.url, x.note].filter(Boolean).join(', '), '']),
+  ...L.vb.map((x) => [chName(x.ch), 'Vitamin kehamilan', x.date ? fd(x.date) : '', [x.fase, x.vit, x.dose && 'dosis ' + x.dose, x.note].filter(Boolean).join(', '), '']),
+  ...L.vd.map((x) => [chName(x.ch), 'Vitamin anak', '', ['usia ' + rng(x.a, x.b), x.vit, x.dose && 'dosis ' + x.dose, x.note].filter(Boolean).join(', '), '']),
+  ...L.bk.map((x) => ['-', 'Bacaan', '', [x.ti, x.au, x.url, x.note].filter(Boolean).join(', '), '']),
   ...L.pk.map((x) => ['-', 'Perkap newborn', '', [x.nm, x.brand, x.url, x.note].filter(Boolean).join(', '), x.price || ''])
 ];
 $('bXls').onclick = () => {

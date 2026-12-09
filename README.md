@@ -47,7 +47,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - **Vaksin**: 30 vaksin sudah terisi sesuai usia (program Kemenkes dan anjuran IDAI). Tanggal jadwal dihitung dari tanggal lahir; ketuk vaksin untuk mengisi tanggal pemberian dan catatan. Status: Sudah, Segera, Terlewat. Vaksin lain bisa ditambah sendiri.
 - **Kunjungan**: riwayat ke dokter (kontrol, sakit, IGD, rawat inap): tanggal, keluhan/diagnosis, dokter, tempat, obat, dan biaya.
 - **Foto**: galeri per anak, dengan tanggal dan keterangan.
-- **Pustaka** (tombol 📚 di pojok atas, di luar data anak): Vitamin lahir (per anak: fase, vitamin, dosis), Vitamin harian (per anak: mulai/sampai usia, vitamin, dosis; yang sesuai usia sekarang diberi tanda), Buku (unggah file bacaan), Link bacaan, dan Perkap newborn (jenis, merek, harga, link).
+- **Pustaka** (tombol 📚 di pojok atas, di luar data anak): Vitamin kehamilan (per anak: trimester, vitamin, dosis), Vitamin anak (per anak: mulai/sampai usia, vitamin, dosis; yang sesuai usia sekarang diberi tanda), Bacaan (judul, link jika ada, unggah file buku jika ada), dan Perkap newborn (jenis, merek, harga, link).
 - **Backup**: ⚙️ → Backup sekarang (pertama kali diminta login Google dan centang izin Drive). Setelah itu backup otomatis tiap ada perubahan.
 - **Pulihkan** (HP/laptop baru): ⚙️ → Pulihkan dari Google Drive.
 - **Tanpa Google**: ⚙️ → Ekspor / Impor file `.json`.
@@ -57,12 +57,12 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Data lokal ada di IndexedDB per perangkat/browser; HP dan laptop tidak sinkron otomatis, tapi bisa saling pulihkan lewat backup.
 - Foto dikecilkan maks. 1000 px (JPEG 75%); foto profil 600 px. File backup: `samudratumbuh-backup.json`. Izin Google hanya `drive.file`.
 - Jadwal vaksin hanya pengingat umum. Ikuti jadwal dari dokter anak, bidan, atau buku KIA.
-- File buku di Pustaka disimpan di perangkat itu saja (tidak ikut backup karena besar, maks. 30 MB per file). Judul dan catatannya ikut backup; setelah pulihkan di perangkat baru, unggah ulang filenya.
+- File buku di Pustaka disimpan di perangkat itu saja (tidak ikut backup karena besar, maks. 30 MB per file). Judul, link, dan catatannya ikut backup; setelah pulihkan di perangkat baru, unggah ulang filenya.
 - Setelah mengubah file, naikkan versi `CACHE` di `sw.js` (mis. `samudratumbuh-v3`).
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
-- 1.3.0: tab Kehamilan (HPHT, kontrol kehamilan, foto USG), tab Data Lahir (hari dan weton Jawa, arti nama, ciri-ciri khusus, keterangan lainnya, foto lahir), Ukuran menjadi Tumbuh dengan foto opsional, Pustaka (vitamin lahir, vitamin harian, buku, link bacaan, perkap newborn). Data lama tetap aman.
+- 1.3.0: tab Kehamilan (HPHT, kontrol kehamilan, foto USG), tab Data Lahir (hari dan weton Jawa, arti nama, ciri-ciri khusus, keterangan lainnya, foto lahir), Ukuran menjadi Tumbuh dengan foto opsional, Pustaka (vitamin kehamilan, vitamin anak, bacaan berupa link dan/atau file buku, perkap newborn). Data lama tetap aman.
 - 1.2.0: data kelahiran lengkap (tempat, jenis persalinan, biaya), dokter/tempat/biaya per vaksin, tab Kunjungan dokter, rekap biaya, ekspor ikut diperbarui. Data lama tetap aman.
 - 1.1.0: tema warna biru pastel.
 - 1.0.0: versi pertama.
