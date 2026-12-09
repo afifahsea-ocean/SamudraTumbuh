@@ -68,6 +68,9 @@ textarea{min-height:80px;resize:vertical}
 .note{color:var(--mute);font-size:13px}
 .prev{max-width:100%;border-radius:12px;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:40;max-width:90%;text-align:center}
+.item .thm{float:right;width:52px;height:52px;border-radius:10px;object-fit:cover;margin-left:8px}
+.b.s{padding:5px 12px;font-size:13px}.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+a.b{display:inline-block;text-decoration:none}.item em.now{color:var(--leaf);font-weight:700}
 </style>
 </head>
 <body>
@@ -75,6 +78,7 @@ textarea{min-height:80px;resize:vertical}
   <img src="icon-192.png" alt="">
   <div><h1>SamudraTumbuh</h1><small>by afh.dayitakama © 2026</small></div>
   <div class="sp"></div>
+  <button class="ib" id="btnLib" aria-label="Pustaka">📚</button>
   <button class="ib" id="btnSet" aria-label="Pengaturan">⚙️</button>
 </header>
 <div id="banner">Ada data yang belum dibackup. Ketuk untuk backup ke Google Drive.</div>
@@ -95,6 +99,12 @@ textarea{min-height:80px;resize:vertical}
 <div class="ov" id="ovM"><div class="sheet">
   <h2 id="mT"></h2><div id="mB"></div>
   <div class="btns"><button class="b d" id="mDel" style="display:none">Hapus</button><button class="b" id="mNo">Batal</button><button class="b p" id="mOk">Simpan</button></div>
+</div></div>
+
+<!-- Pustaka -->
+<div class="ov" id="ovL"><div class="sheet tall">
+  <div class="chead"><h2>📚 Pustaka &amp; Vitamin</h2></div><div id="lTabs" style="display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px"></div><div id="lBody"></div>
+  <div class="btns"><button class="b" id="lClose">Tutup</button></div>
 </div></div>
 
 <!-- Pengaturan -->
@@ -128,17 +138,23 @@ const store = {
   del(k) { try { localStorage.removeItem('st_' + k); } catch {} }
 };
 
-/* ---------- IndexedDB (data anak + foto) ---------- */
+/* ---------- IndexedDB (data anak + foto, pustaka, file buku) ---------- */
 const dbp = new Promise((res, rej) => {
-  const r = indexedDB.open('samudratumbuh', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('c', { keyPath: 'id' });
-  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  const r = indexedDB.open('samudratumbuh', 2);
+  r.onupgradeneeded = () => ['c', 'l', 'f'].forEach((n) => { if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, { keyPath: 'id' }); });
+  r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); res(r.result); }; r.onerror = () => rej(r.error);
 });
-const tx = async (mode, f) => { const d = await dbp; return new Promise((res, rej) => { const t = d.transaction('c', mode), r = f(t.objectStore('c')); t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error); }); };
-const dbAll = () => tx('readonly', (s) => s.getAll());
-const dbPut = (o) => tx('readwrite', (s) => s.put(o));
-const dbDel = (id) => tx('readwrite', (s) => s.delete(id));
+const tx = async (st, mode, f) => { const d = await dbp; return new Promise((res, rej) => { const t = d.transaction(st, mode), r = f(t.objectStore(st)); t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error); }); };
+const dbAll = () => tx('c', 'readonly', (s) => s.getAll());
+const dbPut = (o) => tx('c', 'readwrite', (s) => s.put(o));
+const dbDel = (id) => tx('c', 'readwrite', (s) => s.delete(id));
 const dbReplace = async (list) => { const d = await dbp; return new Promise((res, rej) => { const t = d.transaction('c', 'readwrite'), s = t.objectStore('c'); s.clear(); list.forEach((x) => s.put(x)); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
+const libGet = () => tx('l', 'readonly', (s) => s.get('lib'));
+const libPut = (o) => tx('l', 'readwrite', (s) => s.put(o));
+const filePut = (o) => tx('f', 'readwrite', (s) => s.put(o));
+const fileGet = (id) => tx('f', 'readonly', (s) => s.get(id));
+const fileDel = (id) => tx('f', 'readwrite', (s) => s.delete(id));
+const fileKeys = () => tx('f', 'readonly', (s) => s.getAllKeys());
 
 /* ---------- Tanggal & usia ---------- */
 const D = (s) => new Date(s + 'T00:00:00');
@@ -154,6 +170,11 @@ function age(b, at) {
   return t < 1 ? d + ' hari' : t < 24 ? t + ' bln' + (d ? ' ' + d + ' hr' : '') : y + ' th' + (m ? ' ' + m + ' bln' : '');
 }
 const mAge = (b, at) => (D(at) - D(b)) / 864e5 / 30.4375;
+const addD = (b, n) => { const d = D(b); d.setDate(d.getDate() + n); return iso(d); };
+const gaAt = (h, at) => { const n = Math.round((D(at) - D(h)) / 864e5); return n < 0 ? '' : Math.floor(n / 7) + ' mgg ' + (n % 7) + ' hr'; };
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], PAS = ['Legi', 'Pahing', 'Pon', 'Wage', 'Kliwon'], NH = [5, 4, 3, 7, 8, 6, 9], NP = [5, 9, 7, 4, 8];
+function weton(s) { const d = D(s), n = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1945, 7, 17)) / 864e5), p = ((n % 5) + 5) % 5, h = d.getDay(); return { hari: HARI[h], pas: PAS[p], neptu: NH[h] + NP[p] }; }
+const fdl = (s) => D(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /* ---------- Jadwal vaksin: [nama, usia (bulan), 0 = program Kemenkes / 1 = anjuran IDAI] ---------- */
 const VAX = [['Hepatitis B (HB-0)', 0, 0], ['BCG', 1, 0], ['Polio tetes 1', 1, 0], ['DPT-HB-Hib 1', 2, 0], ['Polio tetes 2', 2, 0], ['Rotavirus 1', 2, 1], ['PCV 1', 2, 1],
@@ -226,7 +247,7 @@ async function upload(body) {
   if (!put.ok) throw new Error('Upload gagal (' + put.status + ')');
   store.set('fileId', (await put.json()).id);
 }
-const payload = () => JSON.stringify({ app: 'samudratumbuh', version: 1, exportedAt: new Date().toISOString(), children: R });
+const payload = () => JSON.stringify({ app: 'samudratumbuh', version: 2, exportedAt: new Date().toISOString(), children: R, library: L });
 let running = false, timer;
 async function backup(silent) {
   if (!tokenValid()) { if (silent) { setPending(1); maybeAuto(); } else startAuth('backup'); return; }
@@ -258,13 +279,14 @@ function avatar(c) {
 }
 
 /* ---------- Daftar anak ---------- */
-let R = [], cur = null, tab = 'ring';
+const normLib = (l) => { l = l || {}; return { id: 'lib', vb: l.vb || [], vd: l.vd || [], bk: l.bk || [], lk: l.lk || [], pk: l.pk || [] }; };
+let L = normLib(), R = [], cur = null, tab = 'ring';
 const getC = () => R.find((x) => x.id === cur);
 const vp = (c) => { const p = c.vax.filter((v) => v.k === 0); return [p.filter((v) => v.date).length, p.length]; };
 const lastGr = (c) => [...c.gr].sort((a, b) => b.date.localeCompare(a.date))[0];
 const nextVax = (c) => c.vax.filter((v) => !v.date && v.m != null).sort((a, b) => a.m - b.m)[0];
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = 'none'), ms); }
-async function load() { R = (await dbAll()).sort((a, b) => a.created - b.created); R.forEach((c) => { c.vs = c.vs || []; }); renderList(); if (cur) { if (getC()) renderC(); else { cur = null; hide('ovC'); } } }
+async function load() { R = (await dbAll()).sort((a, b) => a.created - b.created); R.forEach((c) => { c.vs = c.vs || []; c.pg = c.pg || { hpht: '', note: '', ctl: [] }; c.pg.ctl = c.pg.ctl || []; }); renderList(); if (cur) { if (getC()) renderC(); else { cur = null; hide('ovC'); } } }
 function renderList() {
   $('grid').innerHTML = R.length ? R.map((c) => { const [d, t] = vp(c); return `<button class="card" data-id="${c.id}">${avatar(c)}<div class="t"><b>${esc(c.name)}</b><span>${age(c.born)}${c.bw ? ' • lahir ' + esc(c.bw) + ' g' : ''}</span><span>Vaksin dasar ${d}/${t}</span></div></button>`; }).join('')
     : `<div class="empty">${avatar({})}Belum ada data anak.<br>Ketuk “Anak baru” untuk mulai mencatat.</div>`;
@@ -274,18 +296,21 @@ async function commit(c, msg) { c.updated = Date.now(); await dbPut(c); await lo
 
 /* ---------- Jendela ---------- */
 const show = (id) => $(id).classList.add('show'), hide = (id) => $(id).classList.remove('show');
-['ovC', 'ovSet'].forEach((id) => $(id).addEventListener('click', (e) => { if (e.target === $(id)) hide(id); }));
+['ovC', 'ovSet', 'ovL'].forEach((id) => $(id).addEventListener('click', (e) => { if (e.target === $(id)) hide(id); }));
 $('cClose').onclick = () => { cur = null; hide('ovC'); };
-let mSave, mDel, mPhoto = '', mMax = 1000;
+let mSave, mDel, mPh = {};
 const v = (id) => $(id).value.trim();
 function openM(title, html, save, del) { $('mT').textContent = title; $('mB').innerHTML = html; mSave = save; mDel = del; $('mDel').style.display = del ? '' : 'none'; show('ovM'); }
 $('mOk').onclick = async () => { if (mSave && (await mSave()) === false) return; hide('ovM'); };
 $('mDel').onclick = async () => { if (!confirm('Hapus data ini?')) return; await mDel(); hide('ovM'); };
 $('mNo').onclick = () => hide('ovM');
-$('mB').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) $('fT').value = b.dataset.s; });
+$('mB').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-s]'); if (b) $('fT').value = b.dataset.s;
+  const x = e.target.closest('[data-clr]'); if (x) { mPh[x.dataset.clr] = ''; $('pv_' + x.dataset.clr).style.display = 'none'; x.remove(); }
+});
 $('mB').addEventListener('change', async (e) => {
-  if (e.target.id !== 'mFile' || !e.target.files[0]) return;
-  try { mPhoto = await readPhoto(e.target.files[0], mMax); const p = $('mPrev'); p.src = mPhoto; p.style.display = 'block'; } catch { toast('Foto tidak bisa dibaca'); }
+  const k = e.target.dataset.pf; if (!k || !e.target.files[0]) return;
+  try { mPh[k] = await readPhoto(e.target.files[0], +e.target.dataset.max || 1000); const p = $('pv_' + k); p.src = mPh[k]; p.style.display = 'block'; } catch { toast('Foto tidak bisa dibaca'); }
 });
 function readPhoto(f, max) {
   return new Promise((res, rej) => {
@@ -294,10 +319,10 @@ function readPhoto(f, max) {
     img.onerror = rej; img.src = url;
   });
 }
-const photoField = (src) => `<label>Foto (opsional)</label><input id="mFile" type="file" accept="image/*"><img id="mPrev" class="prev" alt="" ${src ? `src="${src}"` : 'style="display:none"'}>`;
+const photoField = (key, src, label, max) => `<label>${label || 'Foto (opsional)'}</label><input type="file" accept="image/*" data-pf="${key}" data-max="${max || 1000}"><img id="pv_${key}" class="prev" alt="" ${src ? `src="${src}"` : 'style="display:none"'}>${src ? `<button type="button" class="b s" data-clr="${key}">Hapus foto</button>` : ''}`;
 
 /* ---------- Detail anak ---------- */
-const TABS = [['ring', 'Ringkasan'], ['ms', 'Perkembangan'], ['gr', 'Ukuran'], ['vx', 'Vaksin'], ['vs', 'Kunjungan'], ['ph', 'Foto']];
+const TABS = [['ring', 'Ringkasan'], ['pg', 'Kehamilan'], ['lh', 'Data Lahir'], ['gr', 'Tumbuh'], ['ms', 'Perkembangan'], ['vx', 'Vaksin'], ['vs', 'Kunjungan'], ['ph', 'Foto']];
 const kv = (k, val) => (val ? `<div class="kv"><span>${k}</span><b>${esc(val)}</b></div>` : '');
 function renderC() {
   const c = getC();
@@ -308,14 +333,24 @@ function renderC() {
 $('cTabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; renderC(); } };
 const VIEWS = {
   ring(c) {
-    const g = lastGr(c), nx = nextVax(c), [d, t] = vp(c), cv = sum(c.vax), cs = sum(c.vs), tot = (+c.cost || 0) + cv + cs;
-    const lh = c.place || c.city || c.dr || c.type || c.cost || c.pay || c.bnote;
-    return `<div class="kvs">${kv('Tanggal lahir', fd(c.born) + (c.time ? ', pukul ' + c.time : ''))}${kv('Usia sekarang', age(c.born))}${kv('Jenis kelamin', SEX[c.sex])}${kv('Berat lahir', c.bw && c.bw + ' g')}${kv('Panjang lahir', c.bl && c.bl + ' cm')}${kv('Lingkar kepala lahir', c.hc && c.hc + ' cm')}${kv('Usia kehamilan', c.ga && c.ga + ' minggu')}</div>`
-      + (lh ? `<h3>Kelahiran</h3><div class="kvs">${kv('Tempat lahir', c.place)}${kv('Kota/kabupaten', c.city)}${kv('Penolong persalinan', c.dr)}${kv('Jenis persalinan', c.type)}${kv('Biaya persalinan', rp(c.cost))}${kv('Penanggung biaya', c.pay)}</div>${c.bnote ? `<p class="note" style="white-space:pre-wrap">${esc(c.bnote)}</p>` : ''}` : '')
-      + `<h3>Saat ini</h3><div class="kvs">${g ? kv('Ukuran terakhir (' + fd(g.date) + ')', [g.w && g.w + ' kg', g.h && g.h + ' cm'].filter(Boolean).join(' • ')) : ''}${kv('Vaksin dasar', `${d} dari ${t} selesai`)}${nx ? kv('Vaksin berikutnya', `${nx.name}, ${fd(addM(c.born, nx.m))}`) : ''}${kv('Catatan perkembangan', c.ms.length + ' catatan')}${kv('Kunjungan dokter', c.vs.length + ' kunjungan')}${kv('Foto', c.ph.length + ' foto')}</div>`
-      + (tot ? `<h3>Biaya</h3><div class="kvs">${kv('Persalinan', rp(c.cost))}${kv('Vaksin', rp(cv))}${kv('Kunjungan dokter', rp(cs))}${kv('Total', rp(tot))}</div>` : '')
+    const g = lastGr(c), nx = nextVax(c), [d, t] = vp(c), cv = sum(c.vax), cs = sum(c.vs), ck = sum(c.pg.ctl), tot = (+c.cost || 0) + cv + cs + ck, w = weton(c.born);
+    return `<div class="kvs">${kv('Hari & tanggal lahir', w.hari + ', ' + fd(c.born) + (c.time ? ', pukul ' + c.time : ''))}${kv('Weton', w.hari + ' ' + w.pas)}${kv('Usia sekarang', age(c.born))}${kv('Jenis kelamin', SEX[c.sex])}${kv('Arti nama', c.nm)}${kv('Berat lahir', c.bw && c.bw + ' g')}${kv('Panjang lahir', c.bl && c.bl + ' cm')}${kv('Perkiraan lahir (HPL)', c.pg.hpht && fd(addD(c.pg.hpht, 280)))}</div>`
+      + `<h3>Saat ini</h3><div class="kvs">${g ? kv('Tumbuh terakhir (' + fd(g.date) + ')', [g.w && g.w + ' kg', g.h && g.h + ' cm'].filter(Boolean).join(' • ')) : ''}${kv('Vaksin dasar', `${d} dari ${t} selesai`)}${nx ? kv('Vaksin berikutnya', `${nx.name}, ${fd(addM(c.born, nx.m))}`) : ''}${kv('Kontrol kehamilan', c.pg.ctl.length + ' kali')}${kv('Catatan perkembangan', c.ms.length + ' catatan')}${kv('Kunjungan dokter', c.vs.length + ' kunjungan')}${kv('Foto', c.ph.length + ' foto')}</div>`
+      + (tot ? `<h3>Biaya</h3><div class="kvs">${kv('Kontrol kehamilan', rp(ck))}${kv('Persalinan', rp(c.cost))}${kv('Vaksin', rp(cv))}${kv('Kunjungan dokter', rp(cs))}${kv('Total', rp(tot))}</div>` : '')
       + (c.note ? `<h3>Catatan</h3><p style="margin:0;white-space:pre-wrap">${esc(c.note)}</p>` : '')
-      + `<div class="btns"><button class="b d" data-act="delc">Hapus anak</button><button class="b p" data-act="edc">Ubah data</button></div>`;
+      + `<div class="btns"><button class="b d" data-act="delc">Hapus anak</button><button class="b" data-act="edc">Ubah nama/tanggal</button><button class="b p" data-act="edb">Data lahir</button></div>`;
+  },
+  pg(c) {
+    const p = c.pg, l = [...p.ctl].sort(byDate), cs = sum(p.ctl);
+    return `<div class="kvs">${kv('HPHT', fd(p.hpht))}${kv('Perkiraan lahir (HPL)', p.hpht && fd(addD(p.hpht, 280)))}${kv('Usia kehamilan saat lahir', p.hpht && gaAt(p.hpht, c.born))}${kv('Total biaya kontrol', cs && rp(cs))}</div>${p.note ? `<p class="note" style="white-space:pre-wrap">${esc(p.note)}</p>` : ''}`
+      + `<div class="btns" style="margin:8px 0 12px"><button class="b" data-act="edp">Isi / ubah HPHT &amp; catatan</button></div><button class="b add" data-act="addkc">＋ Catat kontrol kehamilan</button>`
+      + (l.length ? l.map((x, i) => `<button class="item" data-act="kc" data-id="${x.id}">${x.usg ? `<img class="thm" src="${x.usg}" alt="">` : ''}<b>Kontrol ke-${i + 1}</b><span>${[fd(x.date), p.hpht && gaAt(p.hpht, x.date), x.pl, x.dr].filter(Boolean).map(esc).join(' • ')}</span>${x.cost ? `<span>${rp(x.cost)}</span>` : ''}${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan kontrol. Simpan tanggal, rumah sakit, dokter, biaya, foto USG, dan catatannya.</p>');
+  },
+  lh(c) {
+    const w = weton(c.born);
+    return `<div class="kvs">${kv('Hari lahir', w.hari + ', ' + fdl(c.born))}${kv('Weton Jawa', `${w.hari} ${w.pas} (neptu ${w.neptu})`)}${kv('Jam lahir', c.time)}${kv('Nama', c.name)}${kv('Arti nama', c.nm)}${kv('Berat lahir', c.bw && c.bw + ' g')}${kv('Panjang lahir', c.bl && c.bl + ' cm')}${kv('Lingkar kepala', c.hc && c.hc + ' cm')}${kv('Usia kehamilan', c.ga && c.ga + ' minggu')}${kv('Tempat lahir', c.place)}${kv('Kota/kabupaten', c.city)}${kv('Penolong persalinan', c.dr)}${kv('Jenis persalinan', c.type)}${kv('Biaya persalinan', rp(c.cost))}${kv('Penanggung biaya', c.pay)}</div>`
+      + (c.feat ? `<h3>Ciri-ciri khusus</h3><p style="margin:0;white-space:pre-wrap">${esc(c.feat)}</p>` : '') + (c.bnote ? `<h3>Catatan persalinan</h3><p style="margin:0;white-space:pre-wrap">${esc(c.bnote)}</p>` : '') + (c.bmore ? `<h3>Keterangan lainnya</h3><p style="margin:0;white-space:pre-wrap">${esc(c.bmore)}</p>` : '')
+      + (c.bphoto ? `<h3>Foto saat lahir</h3><img class="prev" src="${c.bphoto}" alt="">` : '') + `<div class="btns"><button class="b p" data-act="edb">Isi / ubah data lahir</button></div>`;
   },
   ms(c) {
     const l = [...c.ms].sort((a, b) => b.date.localeCompare(a.date));
@@ -330,8 +365,8 @@ const VIEWS = {
       const X = (x) => P + ((x - x0) / (x1 - x0)) * (W - P - 10), Y = (y) => H - 22 - ((y - y0) / (y1 - y0)) * (H - 36);
       chart = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik berat badan"><polyline points="${pts.map((p) => X(p.x).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="#3F88C5" stroke-width="3" stroke-linejoin="round"/>${pts.map((p) => `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4" fill="#4FAE6E"/>`).join('')}<text x="${P}" y="${H - 5}" font-size="10" fill="#5F7C95">0</text><text x="${W - 10}" y="${H - 5}" font-size="10" fill="#5F7C95" text-anchor="end">${x1.toFixed(0)} bln</text><text x="2" y="14" font-size="10" fill="#5F7C95">${y1.toFixed(1)} kg</text><text x="2" y="${H - 24}" font-size="10" fill="#5F7C95">${y0.toFixed(1)}</text></svg></div>`;
     }
-    return `<button class="b add" data-act="addgr">＋ Catat ukuran</button>${chart}`
-      + l.map((g) => `<button class="item" data-act="gr" data-id="${g.id}"><b>${[g.w && g.w + ' kg', g.h && g.h + ' cm', g.hc && 'LK ' + g.hc + ' cm'].filter(Boolean).join(' • ')}</b><span>${fd(g.date)} • usia ${age(c.born, g.date)}</span></button>`).join('')
+    return `<button class="b add" data-act="addgr">＋ Catat tumbuh</button>${chart}`
+      + l.map((g) => `<button class="item" data-act="gr" data-id="${g.id}">${g.photo ? `<img class="thm" src="${g.photo}" alt="">` : ''}<b>${[g.w && g.w + ' kg', g.h && g.h + ' cm', g.hc && 'LK ' + g.hc + ' cm'].filter(Boolean).join(' • ')}</b><span>${fd(g.date)} • usia ${age(c.born, g.date)}</span></button>`).join('')
       + (c.bw || c.bl ? `<div class="item"><b>Saat lahir: ${[c.bw && c.bw + ' g', c.bl && c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm'].filter(Boolean).join(' • ')}</b><span>${fd(c.born)}</span></div>` : '')
       + '<p class="note">Bandingkan dengan grafik KMS atau tanyakan ke posyandu/dokter anak untuk menilai pertumbuhan.</p>';
   },
@@ -361,19 +396,31 @@ const VIEWS = {
 $('cBody').onclick = (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const c = getC(), id = b.dataset.id;
-  ({ edc: () => formChild(c), delc: () => delChild(c), addms: () => formMs(c), ms: () => formMs(c, id), addgr: () => formGr(c), gr: () => formGr(c, id), addvx: () => formVx(c), vx: () => formVx(c, id), addvs: () => formVs(c), vs: () => formVs(c, id), addph: () => formPh(c), ph: () => formPh(c, id) })[b.dataset.act]();
+  ({ edc: () => formChild(c), edb: () => formBirth(c), edp: () => formPg(c), addkc: () => formKc(c), kc: () => formKc(c, id), delc: () => delChild(c), addms: () => formMs(c), ms: () => formMs(c, id), addgr: () => formGr(c), gr: () => formGr(c, id), addvx: () => formVx(c), vx: () => formVx(c, id), addvs: () => formVs(c), vs: () => formVs(c, id), addph: () => formPh(c), ph: () => formPh(c, id) })[b.dataset.act]();
 };
 
 /* ---------- Formulir ---------- */
 function formChild(c) {
-  c = c || {}; mPhoto = c.photo || ''; mMax = 600;
-  const sel = (id, opts, val) => `<select id="${id}"><option value="">-</option>${opts.map((o) => `<option${o === val ? ' selected' : ''}>${o}</option>`).join('')}</select>`;
+  c = c || {}; mPh = { photo: c.photo || '' };
   openM(c.id ? 'Ubah data anak' : 'Anak baru', `<label>Nama anak</label><input id="fN" maxlength="60" value="${esc(c.name)}">
     <div class="row"><div><label>Jenis kelamin</label><select id="fS"><option value="">-</option><option value="L"${c.sex === 'L' ? ' selected' : ''}>Laki-laki</option><option value="P"${c.sex === 'P' ? ' selected' : ''}>Perempuan</option></select></div>
     <div><label>Tanggal lahir</label><input id="fB" type="date" max="${today()}" value="${c.born || ''}"></div></div>
-    <h3>Data kelahiran</h3>
+    <p class="note">Data lahir lengkap, kehamilan, dan lainnya diisi di tab masing-masing setelah disimpan.</p>
+    <label>Catatan umum</label><textarea id="fNote" style="min-height:60px">${esc(c.note)}</textarea>${photoField('photo', c.photo, 'Foto profil (opsional)', 600)}`, async () => {
+    if (!v('fN')) { toast('Nama anak wajib diisi'); return false; }
+    if (!$('fB').value) { toast('Tanggal lahir wajib diisi'); return false; }
+    const isNew = !c.id, o = isNew ? { id: uid(), created: Date.now(), ms: [], gr: [], ph: [], vs: [], pg: { hpht: '', note: '', ctl: [] }, vax: VAX.map(([name, m, k]) => ({ id: uid(), name, m, k, date: '', note: '' })) } : c;
+    Object.assign(o, { name: v('fN'), sex: $('fS').value, born: $('fB').value, note: v('fNote'), photo: mPh.photo || '' });
+    await commit(o, 'Tersimpan'); if (isNew) { cur = o.id; tab = 'ring'; renderC(); show('ovC'); }
+  });
+}
+function formBirth(c) {
+  mPh = { bphoto: c.bphoto || '' };
+  const sel = (id, opts, val) => `<select id="${id}"><option value="">-</option>${opts.map((o) => `<option${o === val ? ' selected' : ''}>${o}</option>`).join('')}</select>`;
+  openM('Data lahir ' + c.name, `<p class="note" style="margin:6px 0 0">Hari lahir dan weton Jawa dihitung otomatis dari tanggal lahir.</p>
     <div class="row"><div><label>Jam lahir</label><input id="fTm" type="time" value="${c.time || ''}"></div>
     <div><label>Usia kehamilan (minggu)</label><input id="fG" type="number" min="0" inputmode="numeric" value="${esc(c.ga)}"></div></div>
+    <label>Arti nama</label><textarea id="fNm" style="min-height:60px">${esc(c.nm)}</textarea>
     <div class="row"><div><label>Berat lahir (gram)</label><input id="fW" type="number" min="0" inputmode="numeric" value="${esc(c.bw)}"></div>
     <div><label>Panjang lahir (cm)</label><input id="fL" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.bl)}"></div></div>
     <label>Lingkar kepala (cm)</label><input id="fH" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.hc)}">
@@ -383,14 +430,27 @@ function formChild(c) {
     <div class="row"><div><label>Jenis persalinan</label>${sel('fTy', ['Normal', 'Sesar', 'Vakum/forsep', 'Lainnya'], c.type)}</div>
     <div><label>Biaya persalinan (Rp)</label><input id="fCost" type="number" min="0" inputmode="numeric" value="${esc(c.cost)}"></div></div>
     <label>Penanggung biaya</label>${sel('fPay', ['Pribadi', 'BPJS', 'Asuransi swasta', 'Lainnya'], c.pay)}
+    <label>Ciri-ciri khusus</label><textarea id="fFe" style="min-height:60px" placeholder="Tahi lalat, tanda lahir, rambut, mirip siapa, dll.">${esc(c.feat)}</textarea>
     <label>Catatan persalinan</label><textarea id="fBn" style="min-height:60px" placeholder="Kondisi bayi, komplikasi, rawat gabung, dll.">${esc(c.bnote)}</textarea>
-    <h3>Lainnya</h3><label>Catatan umum</label><textarea id="fNote" style="min-height:60px">${esc(c.note)}</textarea>${photoField(c.photo)}`, async () => {
-    if (!v('fN')) { toast('Nama anak wajib diisi'); return false; }
-    if (!$('fB').value) { toast('Tanggal lahir wajib diisi'); return false; }
-    const isNew = !c.id, o = isNew ? { id: uid(), created: Date.now(), ms: [], gr: [], ph: [], vs: [], vax: VAX.map(([name, m, k]) => ({ id: uid(), name, m, k, date: '', note: '' })) } : c;
-    Object.assign(o, { name: v('fN'), sex: $('fS').value, born: $('fB').value, time: $('fTm').value, ga: v('fG'), bw: v('fW'), bl: v('fL'), hc: v('fH'), place: v('fP'), city: v('fCity'), dr: v('fDr'), type: $('fTy').value, cost: v('fCost'), pay: $('fPay').value, bnote: v('fBn'), note: v('fNote'), photo: mPhoto });
-    await commit(o, 'Tersimpan'); if (isNew) { cur = o.id; tab = 'ring'; renderC(); show('ovC'); }
+    <label>Keterangan lainnya</label><textarea id="fMo" style="min-height:60px">${esc(c.bmore)}</textarea>${photoField('bphoto', c.bphoto, 'Foto saat lahir (opsional)')}`, async () => {
+    Object.assign(c, { time: $('fTm').value, ga: v('fG'), nm: v('fNm'), bw: v('fW'), bl: v('fL'), hc: v('fH'), place: v('fP'), city: v('fCity'), dr: v('fDr'), type: $('fTy').value, cost: v('fCost'), pay: $('fPay').value, feat: v('fFe'), bnote: v('fBn'), bmore: v('fMo'), bphoto: mPh.bphoto || '' });
+    await commit(c, 'Tersimpan');
   });
+}
+function formPg(c) {
+  const p = c.pg;
+  openM('HPHT & catatan kehamilan', `<label>HPHT (hari pertama haid terakhir)</label><input id="fD" type="date" value="${p.hpht || ''}"><p class="note">HPL dihitung otomatis: HPHT + 280 hari.</p><label>Catatan kehamilan</label><textarea id="fN">${esc(p.note)}</textarea>`, async () => { p.hpht = $('fD').value; p.note = v('fN'); await commit(c, 'Tersimpan'); });
+}
+function formKc(c, id) {
+  const x = c.pg.ctl.find((y) => y.id === id) || {}; mPh = { usg: x.usg || '' };
+  openM(id ? 'Ubah kontrol kehamilan' : 'Kontrol kehamilan', `<label>Tanggal kontrol</label><input id="fD" type="date" value="${x.date || today()}">
+    <div class="row"><div><label>Rumah sakit / klinik</label><input id="fPl" value="${esc(x.pl)}"></div><div><label>Dokter</label><input id="fDr" value="${esc(x.dr)}"></div></div>
+    <label>Biaya (Rp)</label><input id="fCost" type="number" min="0" inputmode="numeric" value="${esc(x.cost)}">
+    ${photoField('usg', x.usg, 'Foto USG (opsional)')}<label>Catatan lainnya</label><textarea id="fN">${esc(x.note)}</textarea>`, async () => {
+    if (!$('fD').value) { toast('Tanggal wajib diisi'); return false; }
+    const o = { id: id || uid(), date: $('fD').value, pl: v('fPl'), dr: v('fDr'), cost: v('fCost'), usg: mPh.usg || '', note: v('fN') };
+    c.pg.ctl = id ? c.pg.ctl.map((y) => (y.id === id ? o : y)) : [...c.pg.ctl, o]; await commit(c, 'Tersimpan');
+  }, id && (async () => { c.pg.ctl = c.pg.ctl.filter((y) => y.id !== id); await commit(c); }));
 }
 async function delChild(c) {
   if (!confirm(`Hapus semua data ${c.name}? Ini tidak bisa dibatalkan.`)) return;
@@ -408,13 +468,13 @@ function formMs(c, id) {
   }, id && (async () => { c.ms = c.ms.filter((x) => x.id !== id); await commit(c); }));
 }
 function formGr(c, id) {
-  const g = c.gr.find((x) => x.id === id) || {};
-  openM(id ? 'Ubah ukuran' : 'Catat ukuran', `<label>Tanggal diukur</label><input id="fD" type="date" value="${g.date || today()}">
+  const g = c.gr.find((x) => x.id === id) || {}; mPh = { photo: g.photo || '' };
+  openM(id ? 'Ubah catatan tumbuh' : 'Catat tumbuh', `<label>Tanggal diukur</label><input id="fD" type="date" value="${g.date || today()}">
     <div class="row"><div><label>Berat (kg)</label><input id="fW" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(g.w)}"></div>
     <div><label>Tinggi/panjang (cm)</label><input id="fH" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(g.h)}"></div></div>
-    <label>Lingkar kepala (cm)</label><input id="fK" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(g.hc)}">`, async () => {
+    <label>Lingkar kepala (cm)</label><input id="fK" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(g.hc)}">${photoField('photo', g.photo)}`, async () => {
     if (!$('fD').value || !(v('fW') || v('fH') || v('fK'))) { toast('Isi tanggal dan minimal satu ukuran'); return false; }
-    const o = { id: id || uid(), date: $('fD').value, w: v('fW'), h: v('fH'), hc: v('fK') };
+    const o = { id: id || uid(), date: $('fD').value, w: v('fW'), h: v('fH'), hc: v('fK'), photo: mPh.photo || '' };
     c.gr = id ? c.gr.map((x) => (x.id === id ? o : x)) : [...c.gr, o]; await commit(c, 'Tersimpan');
   }, id && (async () => { c.gr = c.gr.filter((x) => x.id !== id); await commit(c); }));
 }
@@ -446,10 +506,10 @@ function formVs(c, id) {
   }, id && (async () => { c.vs = c.vs.filter((y) => y.id !== id); await commit(c); }));
 }
 function formPh(c, id) {
-  const p = c.ph.find((x) => x.id === id) || {}; mPhoto = p.data || ''; mMax = 1000;
-  openM(id ? 'Foto' : 'Tambah foto', `${photoField(p.data)}<label>Tanggal</label><input id="fD" type="date" value="${p.date || today()}"><label>Keterangan</label><input id="fN" maxlength="120" value="${esc(p.cap)}">`, async () => {
-    if (!mPhoto) { toast('Pilih foto dulu'); return false; }
-    const o = { id: id || uid(), date: $('fD').value || today(), cap: v('fN'), data: mPhoto };
+  const p = c.ph.find((x) => x.id === id) || {}; mPh = { photo: p.data || '' };
+  openM(id ? 'Foto' : 'Tambah foto', `${photoField('photo', p.data, 'Foto')}<label>Tanggal</label><input id="fD" type="date" value="${p.date || today()}"><label>Keterangan</label><input id="fN" maxlength="120" value="${esc(p.cap)}">`, async () => {
+    if (!mPh.photo) { toast('Pilih foto dulu'); return false; }
+    const o = { id: id || uid(), date: $('fD').value || today(), cap: v('fN'), data: mPh.photo };
     c.ph = id ? c.ph.map((x) => (x.id === id ? o : x)) : [...c.ph, o]; await commit(c, 'Foto tersimpan');
   }, id && (async () => { c.ph = c.ph.filter((x) => x.id !== id); await commit(c); }));
 }
@@ -479,12 +539,71 @@ function driveStatus() {
 
 
 
+/* ---------- Pustaka & vitamin ---------- */
+const LT = [['vb', 'Vitamin lahir'], ['vd', 'Vitamin harian'], ['bk', 'Buku'], ['lk', 'Link bacaan'], ['pk', 'Perkap newborn']];
+let ltab = 'vb';
+const safeUrl = (u) => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const p = new URL(u); return /^https?:$/.test(p.protocol) ? p.href : ''; } catch { return ''; } };
+const chName = (id) => { const i = R.findIndex((x) => x.id === id); return i < 0 ? 'Anak (sudah dihapus)' : `Anak ${i + 1} • ${R[i].name}`; };
+const childSel = (val) => `<label>Anak</label><select id="fCh">${R.map((x, i) => `<option value="${x.id}"${x.id === val ? ' selected' : ''}>Anak ${i + 1} • ${esc(x.name)}</option>`).join('')}</select>`;
+const grp = (list, fn) => { const g = {}; list.forEach((x) => (g[x.ch] ||= []).push(x)); return [...R.map((c) => c.id), ...Object.keys(g)].filter((k, i, a) => g[k] && a.indexOf(k) === i).map((k) => `<div class="gh">${esc(chName(k))}</div>` + g[k].map(fn).join('')).join(''); };
+const rng = (a, b) => { const f = (m) => (m >= 24 && m % 12 === 0 ? m / 12 + ' th' : m + ' bln'); return b === '' || b == null ? 'mulai ' + f(+a) : f(+a) + ' – ' + f(+b); };
+const empty = (t) => `<p class="note">${t}</p>`;
+const opts = (a, val) => a.map((o) => `<option${o === val ? ' selected' : ''}>${o}</option>`).join('');
+const acts = (id, extra) => `<div class="acts">${extra || ''}<button class="b s" data-act="le" data-id="${id}">Ubah</button></div>`;
+const LV = {
+  async vb() { return grp(L.vb, (x) => `<button class="item" data-act="le" data-id="${x.id}"><b>${esc(x.vit)}</b><span>${[x.fase, x.dose && 'dosis ' + x.dose, x.date && fd(x.date)].filter(Boolean).map(esc).join(' • ')}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`) || empty('Belum ada catatan. Simpan vitamin/suplemen sekitar kehamilan dan kelahiran untuk tiap anak (anak 1, anak 2, dst): fase, nama vitamin, dan dosisnya.'); },
+  async vd() {
+    return grp([...L.vd].sort((a, b) => +a.a - +b.a), (x) => { const c = R.find((r) => r.id === x.ch), m = c ? mAge(c.born, today()) : -1, on = c && m >= +x.a && (x.b === '' || m <= +x.b);
+      return `<button class="item" data-act="le" data-id="${x.id}"><b>Usia ${rng(x.a, x.b)}: ${esc(x.vit)}</b>${on ? '<em class="now">● Sesuai usia sekarang</em>' : ''}<span>${x.dose ? 'Dosis ' + esc(x.dose) : ''}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`; }) || empty('Belum ada catatan. Tulis per usia: vitamin apa dan dosisnya berapa, untuk tiap anak.');
+  },
+  async bk() {
+    const ks = await fileKeys();
+    return L.bk.map((x) => `<div class="item"><b>${esc(x.ti)}</b><span>${[x.au, x.fn && x.fn + ' (' + (x.size / 1048576).toFixed(1) + ' MB)'].filter(Boolean).map(esc).join(' • ')}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}${acts(x.id, ks.includes(x.id) ? `<button class="b s p" data-act="bo" data-id="${x.id}">Buka</button>` : x.fn ? '<span class="note">File belum ada di perangkat ini, unggah ulang lewat Ubah</span>' : '')}</div>`).join('') + empty('File buku disimpan di perangkat ini saja (tidak ikut backup Google Drive karena ukurannya besar). Judul dan catatannya tetap ikut backup.');
+  },
+  async lk() { return L.lk.map((x) => `<div class="item"><b>${esc(x.ti)}</b><span>${esc(x.url)}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}${acts(x.id, `<a class="b s p" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">Buka</a>`)}</div>`).join('') || empty('Belum ada link. Simpan alamat artikel, video, atau situs bacaan yang berguna.'); },
+  async pk() {
+    const t = L.pk.reduce((a, x) => a + (+x.price || 0), 0);
+    return (t ? `<p class="note" style="margin:0 0 10px">Total harga tercatat: <b>${rp(t)}</b></p>` : '') + (L.pk.map((x) => `<div class="item"><b>${esc(x.nm)}</b><span>${[x.brand, x.price && rp(x.price)].filter(Boolean).map(esc).join(' • ')}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}${acts(x.id, safeUrl(x.url) ? `<a class="b s p" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">Buka link</a>` : '')}</div>`).join('') || empty('Belum ada data. Catat jenis perlengkapan newborn, merek, harga, dan link tokonya.'));
+  }
+};
+async function renderL() {
+  $('lTabs').innerHTML = LT.map(([k, l]) => `<button class="chip${k === ltab ? ' on' : ''}" data-t="${k}">${l}</button>`).join('');
+  const add = { vb: 'Catat vitamin kelahiran', vd: 'Catat vitamin harian', bk: 'Tambah buku', lk: 'Tambah link', pk: 'Tambah perlengkapan' }[ltab];
+  $('lBody').innerHTML = ((ltab === 'vb' || ltab === 'vd') && !R.length ? empty('Tambahkan data anak dulu (tombol “Anak baru”) supaya catatan bisa dikelompokkan per anak.') : `<button class="b add" data-act="la">＋ ${add}</button>`) + (await LV[ltab]());
+}
+async function libCommit(msg) { await libPut(L); changed(); if (msg) toast(msg); await renderL(); }
+function formL(k, id) {
+  const x = L[k].find((y) => y.id === id) || {};
+  const F = {
+    vb: { h: `${childSel(x.ch)}<label>Fase</label><select id="fF">${opts(['Masa kehamilan', 'Saat persalinan', 'Bayi baru lahir', 'Ibu nifas/menyusui', 'Lainnya'], x.fase)}</select><label>Vitamin / suplemen</label><input id="fV" value="${esc(x.vit)}" placeholder="Contoh: Vitamin K1 injeksi"><label>Dosis</label><input id="fDo" value="${esc(x.dose)}"><label>Tanggal (opsional)</label><input id="fD" type="date" value="${x.date || ''}"><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ ch: $('fCh').value, fase: $('fF').value, vit: v('fV'), dose: v('fDo'), date: $('fD').value, note: v('fN') }), ok: (o) => o.vit && o.ch },
+    vd: { h: `${childSel(x.ch)}<div class="row"><div><label>Mulai usia (bulan)</label><input id="fA" type="number" min="0" inputmode="numeric" value="${esc(x.a)}"></div><div><label>Sampai usia (bulan)</label><input id="fB" type="number" min="0" inputmode="numeric" value="${esc(x.b)}" placeholder="kosong = berlanjut"></div></div><label>Vitamin</label><input id="fV" value="${esc(x.vit)}"><label>Dosis</label><input id="fDo" value="${esc(x.dose)}" placeholder="Contoh: 1 x 0,5 ml sehari"><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ ch: $('fCh').value, a: v('fA'), b: v('fB'), vit: v('fV'), dose: v('fDo'), note: v('fN') }), ok: (o) => o.vit && o.ch && o.a !== '' },
+    bk: { h: `<label>Judul buku</label><input id="fT" value="${esc(x.ti)}"><label>Penulis (opsional)</label><input id="fAu" value="${esc(x.au)}"><label>File buku (PDF, gambar, EPUB, dll. maks. 30 MB)</label><input id="fBk" type="file">${x.fn ? `<p class="note">File sekarang: ${esc(x.fn)}. Pilih file lain untuk mengganti.</p>` : ''}<label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => { const f = $('fBk').files[0], o = { ti: v('fT'), au: v('fAu'), note: v('fN') }; if (f) { if (f.size > 30e6) { toast('File terlalu besar (maks. 30 MB)'); return null; } Object.assign(o, { fn: f.name, size: f.size, blob: f }); } return o; }, ok: (o) => o.ti },
+    lk: { h: `<label>Judul</label><input id="fT" value="${esc(x.ti)}"><label>Link (alamat web)</label><input id="fU" type="url" value="${esc(x.url)}" placeholder="https://..."><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ ti: v('fT'), url: safeUrl(v('fU')), note: v('fN') }), ok: (o) => o.ti && o.url },
+    pk: { h: `<label>Jenis / nama perlengkapan</label><input id="fT" value="${esc(x.nm)}" placeholder="Contoh: Stroller, bedong, pompa ASI"><div class="row"><div><label>Merek</label><input id="fBr" value="${esc(x.brand)}"></div><div><label>Harga (Rp)</label><input id="fP" type="number" min="0" inputmode="numeric" value="${esc(x.price)}"></div></div><label>Link (opsional)</label><input id="fU" type="url" value="${esc(x.url)}" placeholder="https://..."><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ nm: v('fT'), brand: v('fBr'), price: v('fP'), url: safeUrl(v('fU')), note: v('fN') }), ok: (o) => o.nm }
+  }[k];
+  openM({ vb: 'Vitamin kelahiran', vd: 'Vitamin harian', bk: 'Buku', lk: 'Link bacaan', pk: 'Perlengkapan newborn' }[k], F.h, async () => {
+    const o = F.get(); if (!o) return false;
+    if (!F.ok(o)) { toast(k === 'lk' ? 'Judul dan link yang valid wajib diisi' : 'Lengkapi isian yang wajib'); return false; }
+    const nid = id || uid(); if (o.blob) { await filePut({ id: nid, blob: o.blob, type: o.blob.type }); delete o.blob; }
+    L[k] = id ? L[k].map((y) => (y.id === id ? { ...y, ...o } : y)) : [...L[k], { ...o, id: nid }]; await libCommit('Tersimpan');
+  }, id && (async () => { if (k === 'bk') await fileDel(id); L[k] = L[k].filter((y) => y.id !== id); await libCommit(); }));
+}
+async function openBook(id) {
+  const f = await fileGet(id); if (!f) { toast('File tidak ditemukan di perangkat ini'); return; }
+  const u = URL.createObjectURL(f.blob), a = document.createElement('a'), b = L.bk.find((x) => x.id === id) || {}; a.href = u; a.target = '_blank'; a.rel = 'noopener';
+  if (!/pdf|image/.test(f.type || '')) a.download = b.fn || 'buku'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
+}
+$('lTabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { ltab = b.dataset.t; renderL(); } };
+$('lBody').onclick = (e) => { const b = e.target.closest('[data-act]'); if (!b) return; ({ la: () => formL(ltab), le: () => formL(ltab, b.dataset.id), bo: () => openBook(b.dataset.id) })[b.dataset.act](); };
+$('btnLib').onclick = () => { renderL(); show('ovL'); };
+$('lClose').onclick = () => hide('ovL');
+
 /* ---------- Pengaturan, ekspor, impor ---------- */
 async function applyData(d) {
   if (!d || d.app !== 'samudratumbuh' || !Array.isArray(d.children)) { toast('File ini bukan backup SamudraTumbuh', 4000); return; }
   const warn = store.get('pending') ? '\n\nPerhatian: ada perubahan di perangkat ini yang belum dibackup dan akan hilang.' : '';
   if (!confirm(`Pulihkan data ${d.children.length} anak? Semua data di perangkat ini akan diganti.` + warn)) return;
-  await dbReplace(d.children); cur = null; hide('ovC'); await load(); toast('Data dipulihkan ✓');
+  await dbReplace(d.children); if (d.library) { L = normLib(d.library); await libPut(L); } cur = null; hide('ovC'); await load(); toast('Data dipulihkan ✓');
 }
 $('btnSet').onclick = () => { driveStatus(); $('appUrl').textContent = appUrl(); show('ovSet'); };
 $('sClose').onclick = () => hide('ovSet');
@@ -501,40 +620,53 @@ $('impFile').onchange = async (e) => {
 };
 const byDate = (a, b) => a.date.localeCompare(b.date);
 const ukur = (g) => [g.w && 'BB ' + g.w + ' kg', g.h && 'TB ' + g.h + ' cm', g.hc && 'LK ' + g.hc + ' cm'].filter(Boolean).join(', ');
-const lahir = (c) => [c.time && 'pukul ' + c.time, c.bw && 'BB ' + c.bw + ' g', c.bl && 'PB ' + c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm', c.ga && c.ga + ' minggu', c.type, c.place, c.city, c.dr && 'penolong ' + c.dr, c.pay && 'dibayar ' + c.pay, c.bnote].filter(Boolean).join(', ');
+const lahir = (c) => { const w = weton(c.born); return [w.hari + ' ' + w.pas + ' (neptu ' + w.neptu + ')', c.time && 'pukul ' + c.time, c.nm && 'arti nama: ' + c.nm, c.bw && 'BB ' + c.bw + ' g', c.bl && 'PB ' + c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm', c.ga && c.ga + ' minggu', c.type, c.place, c.city, c.dr && 'penolong ' + c.dr, c.pay && 'dibayar ' + c.pay, c.feat && 'ciri khusus: ' + c.feat, c.bnote, c.bmore].filter(Boolean).join(', '); };
 const vsort = (c) => [...c.vax].sort((a, b) => (a.m ?? 999) - (b.m ?? 999));
 const vdet = (x) => [x.dr, x.pl, x.note].filter(Boolean).join(', ');
 const kdet = (x) => [x.kind, x.title, x.dr, x.pl, x.note].filter(Boolean).join(', ');
+const cdet = (x, i, h) => ['Kontrol ke-' + (i + 1), h && gaAt(h, x.date), x.pl, x.dr, x.note].filter(Boolean).join(', ');
 const cell = (s) => esc(s).replace(/\n/g, '<br>');
+const libRows = () => [
+  ...L.vb.map((x) => [chName(x.ch), 'Vitamin lahir', x.date ? fd(x.date) : '', [x.fase, x.vit, x.dose && 'dosis ' + x.dose, x.note].filter(Boolean).join(', '), '']),
+  ...L.vd.map((x) => [chName(x.ch), 'Vitamin harian', '', ['usia ' + rng(x.a, x.b), x.vit, x.dose && 'dosis ' + x.dose, x.note].filter(Boolean).join(', '), '']),
+  ...L.bk.map((x) => ['-', 'Buku', '', [x.ti, x.au, x.note].filter(Boolean).join(', '), '']),
+  ...L.lk.map((x) => ['-', 'Link bacaan', '', [x.ti, x.url, x.note].filter(Boolean).join(', '), '']),
+  ...L.pk.map((x) => ['-', 'Perkap newborn', '', [x.nm, x.brand, x.url, x.note].filter(Boolean).join(', '), x.price || ''])
+];
 $('bXls').onclick = () => {
-  if (!R.length) { toast('Belum ada data untuk diunduh'); return; }
+  if (!R.length && !libRows().length) { toast('Belum ada data untuk diunduh'); return; }
   const rows = [];
   R.forEach((c) => {
     rows.push([c.name, 'Lahir', fd(c.born), lahir(c), c.cost || '']);
-    [...c.gr].sort(byDate).forEach((g) => rows.push([c.name, 'Ukuran', fd(g.date), ukur(g) + ' (usia ' + age(c.born, g.date) + ')', '']));
+    if (c.pg.hpht) rows.push([c.name, 'Kehamilan', fd(c.pg.hpht), 'HPHT, perkiraan lahir ' + fd(addD(c.pg.hpht, 280)) + (c.pg.note ? ': ' + c.pg.note : ''), '']);
+    [...c.pg.ctl].sort(byDate).forEach((x, i) => rows.push([c.name, 'Kehamilan', fd(x.date), cdet(x, i, c.pg.hpht), x.cost || '']));
+    [...c.gr].sort(byDate).forEach((g) => rows.push([c.name, 'Tumbuh', fd(g.date), ukur(g) + ' (usia ' + age(c.born, g.date) + ')', '']));
     [...c.ms].sort(byDate).forEach((m) => rows.push([c.name, 'Perkembangan', fd(m.date), m.title + (m.note ? ': ' + m.note : '') + ' (usia ' + age(c.born, m.date) + ')', '']));
     vsort(c).forEach((x) => rows.push([c.name, 'Vaksin', x.date ? fd(x.date) : 'Belum', x.name + (vdet(x) ? ': ' + vdet(x) : ''), x.cost || '']));
     [...c.vs].sort(byDate).forEach((x) => rows.push([c.name, 'Kunjungan', fd(x.date), kdet(x), x.cost || '']));
   });
+  libRows().forEach((r) => rows.push(r));
   dl(`samudratumbuh-${stamp()}.xls`, 'application/vnd.ms-excel', '\ufeff' + `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1"><tr>${['Nama anak', 'Jenis', 'Tanggal', 'Keterangan', 'Biaya (Rp)'].map((h) => `<th style="background:#3F88C5;color:#fff">${h}</th>`).join('')}</tr>${rows.map((r) => '<tr>' + r.map((x) => `<td style="vertical-align:top">${cell(x)}</td>`).join('') + '</tr>').join('')}</table></body></html>`);
   toast('Excel diunduh ✓');
 };
 $('bDoc').onclick = () => {
-  if (!R.length) { toast('Belum ada data untuk diunduh'); return; }
+  if (!R.length && !libRows().length) { toast('Belum ada data untuk diunduh'); return; }
   const tb = (h, r) => r.length ? `<h3>${h}</h3><table border="1" cellpadding="4" style="border-collapse:collapse">${r.map((x) => '<tr>' + x.map((y) => `<td>${cell(y)}</td>`).join('') + '</tr>').join('')}</table>` : '';
-  const out = R.map((c, i) => { const tot = (+c.cost || 0) + sum(c.vax) + sum(c.vs); return `<h1 style="color:#3F88C5;page-break-before:${i ? 'always' : 'auto'}">${esc(c.name)}</h1><p>${[SEX[c.sex], 'lahir ' + fd(c.born), 'usia ' + age(c.born)].filter(Boolean).join(' | ')}<br>${esc(lahir(c))}${c.cost ? '<br>Biaya persalinan: ' + rp(c.cost) : ''}</p>${c.note ? `<p><i>${esc(c.note)}</i></p>` : ''}`
-    + tb('Ukuran', [...c.gr].sort(byDate).map((g) => [fd(g.date), ukur(g)]))
+  const out = R.map((c, i) => { const ck = sum(c.pg.ctl), tot = (+c.cost || 0) + sum(c.vax) + sum(c.vs) + ck; return `<h1 style="color:#3F88C5;page-break-before:${i ? 'always' : 'auto'}">${esc(c.name)}</h1><p>${[SEX[c.sex], 'lahir ' + fd(c.born), 'usia ' + age(c.born)].filter(Boolean).join(' | ')}<br>${esc(lahir(c))}${c.cost ? '<br>Biaya persalinan: ' + rp(c.cost) : ''}</p>${c.note ? `<p><i>${esc(c.note)}</i></p>` : ''}`
+    + tb('Kehamilan', [...(c.pg.hpht ? [['HPHT ' + fd(c.pg.hpht), 'Perkiraan lahir ' + fd(addD(c.pg.hpht, 280)), c.pg.note, '']] : []), ...[...c.pg.ctl].sort(byDate).map((x, j) => [fd(x.date), cdet(x, j, c.pg.hpht), '', rp(x.cost)])])
+    + tb('Tumbuh', [...c.gr].sort(byDate).map((g) => [fd(g.date), ukur(g)]))
     + tb('Perkembangan', [...c.ms].sort(byDate).map((m) => [fd(m.date), m.title + (m.note ? ': ' + m.note : ''), age(c.born, m.date)]))
     + tb('Vaksin', vsort(c).map((x) => [x.name, x.date ? fd(x.date) : 'Belum', vdet(x), rp(x.cost)]))
     + tb('Kunjungan dokter', [...c.vs].sort(byDate).map((x) => [fd(x.date), kdet(x), rp(x.cost)]))
-    + (tot ? `<p><b>Total biaya tercatat: ${rp(tot)}</b> (persalinan ${rp(c.cost) || 'Rp 0'}, vaksin ${rp(sum(c.vax)) || 'Rp 0'}, kunjungan ${rp(sum(c.vs)) || 'Rp 0'})</p>` : ''); }).join('');
-  dl(`samudratumbuh-${stamp()}.doc`, 'application/msword', '\ufeff' + `<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,sans-serif}</style></head><body><h1 style="font-size:26pt">SamudraTumbuh</h1><p>Catatan tumbuh kembang, diunduh ${stamp()}</p>${out}</body></html>`);
+    + (tot ? `<p><b>Total biaya tercatat: ${rp(tot)}</b> (kontrol kehamilan ${rp(ck) || 'Rp 0'}, persalinan ${rp(c.cost) || 'Rp 0'}, vaksin ${rp(sum(c.vax)) || 'Rp 0'}, kunjungan ${rp(sum(c.vs)) || 'Rp 0'})</p>` : ''); }).join('');
+  const lr = libRows(), lib = lr.length ? `<h1 style="color:#3F88C5;page-break-before:always">Pustaka &amp; vitamin</h1>` + tb('Daftar', lr.map((r) => [r[0], r[1], r[3], rp(r[4])])) : '';
+  dl(`samudratumbuh-${stamp()}.doc`, 'application/msword', '\ufeff' + `<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,sans-serif}</style></head><body><h1 style="font-size:26pt">SamudraTumbuh</h1><p>Catatan tumbuh kembang, diunduh ${stamp()}</p>${out}${lib}</body></html>`);
   toast('Word diunduh ✓');
 };
 
 /* ---------- Mulai ---------- */
 (async () => {
-  await load(); setPending(store.get('pending')); driveStatus();
+  try { L = normLib(await libGet()); } catch {} await load(); setPending(store.get('pending')); driveStatus();
   await handleAuth();
   if (tokenValid() && !store.get('account')) fetchAccount();
   if (store.get('pending') && tokenValid()) backup(true); else if (store.get('pending')) maybeAuto();

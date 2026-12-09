@@ -38,13 +38,16 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - **Laptop**: buka alamat yang sama di Chrome/Edge/Safari; di Chrome/Edge ada ikon Install di kolom alamat.
 
 ### D. Pakai
-- **Anak baru**: nama, jenis kelamin, tanggal dan jam lahir, usia kehamilan, berat/panjang/lingkar kepala lahir, tempat dan kota lahir, dokter/bidan penolong, jenis persalinan (normal/sesar/vakum), biaya persalinan dan penanggungnya (pribadi/BPJS/asuransi), catatan persalinan. Foto opsional. Semua bisa diubah lagi lewat Ringkasan → Ubah data.
-- **Ringkasan**: usia sekarang, data lahir, ukuran terakhir, kemajuan vaksin, dan vaksin berikutnya.
+- **Anak baru**: nama, jenis kelamin, tanggal lahir, foto profil (opsional), catatan umum. Detail lainnya diisi di tab masing-masing.
+- **Kehamilan**: HPHT (HPL dan usia kehamilan dihitung otomatis), catatan, dan kontrol kehamilan ke-1, ke-2, dst: tanggal, rumah sakit, dokter, biaya, foto USG (opsional), catatan.
+- **Data Lahir**: hari lahir dan weton Jawa (otomatis, lengkap dengan neptu), jam lahir, arti nama, berat/panjang/lingkar kepala, tempat dan kota, penolong, jenis persalinan, biaya dan penanggung, ciri-ciri khusus, catatan persalinan, keterangan lainnya, foto saat lahir (opsional).
+- **Ringkasan**: hari dan weton lahir, usia sekarang, arti nama, HPL, ukuran terakhir, kemajuan vaksin, vaksin berikutnya, dan rekap biaya (kontrol kehamilan, persalinan, vaksin, kunjungan).
 - **Perkembangan**: catat hal baru yang bisa dilakukan anak (tengkurap, duduk, kata pertama, dll.) lengkap dengan tanggal dan usia saat itu. Ada tombol saran cepat.
-- **Ukuran**: catat berat, tinggi/panjang, dan lingkar kepala dari waktu ke waktu. Grafik berat badan muncul otomatis.
+- **Tumbuh** (dulu Ukuran): catat berat, tinggi/panjang, dan lingkar kepala dari waktu ke waktu, boleh dengan foto. Grafik berat badan muncul otomatis.
 - **Vaksin**: 30 vaksin sudah terisi sesuai usia (program Kemenkes dan anjuran IDAI). Tanggal jadwal dihitung dari tanggal lahir; ketuk vaksin untuk mengisi tanggal pemberian dan catatan. Status: Sudah, Segera, Terlewat. Vaksin lain bisa ditambah sendiri.
 - **Kunjungan**: riwayat ke dokter (kontrol, sakit, IGD, rawat inap): tanggal, keluhan/diagnosis, dokter, tempat, obat, dan biaya.
 - **Foto**: galeri per anak, dengan tanggal dan keterangan.
+- **Pustaka** (tombol 📚 di pojok atas, di luar data anak): Vitamin lahir (per anak: fase, vitamin, dosis), Vitamin harian (per anak: mulai/sampai usia, vitamin, dosis; yang sesuai usia sekarang diberi tanda), Buku (unggah file bacaan), Link bacaan, dan Perkap newborn (jenis, merek, harga, link).
 - **Backup**: ⚙️ → Backup sekarang (pertama kali diminta login Google dan centang izin Drive). Setelah itu backup otomatis tiap ada perubahan.
 - **Pulihkan** (HP/laptop baru): ⚙️ → Pulihkan dari Google Drive.
 - **Tanpa Google**: ⚙️ → Ekspor / Impor file `.json`.
@@ -54,10 +57,12 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Data lokal ada di IndexedDB per perangkat/browser; HP dan laptop tidak sinkron otomatis, tapi bisa saling pulihkan lewat backup.
 - Foto dikecilkan maks. 1000 px (JPEG 75%); foto profil 600 px. File backup: `samudratumbuh-backup.json`. Izin Google hanya `drive.file`.
 - Jadwal vaksin hanya pengingat umum. Ikuti jadwal dari dokter anak, bidan, atau buku KIA.
-- Setelah mengubah file, naikkan versi `CACHE` di `sw.js` (mis. `samudratumbuh-v4`).
+- File buku di Pustaka disimpan di perangkat itu saja (tidak ikut backup karena besar, maks. 30 MB per file). Judul dan catatannya ikut backup; setelah pulihkan di perangkat baru, unggah ulang filenya.
+- Setelah mengubah file, naikkan versi `CACHE` di `sw.js` (mis. `samudratumbuh-v3`).
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.3.0: tab Kehamilan (HPHT, kontrol kehamilan, foto USG), tab Data Lahir (hari dan weton Jawa, arti nama, ciri-ciri khusus, keterangan lainnya, foto lahir), Ukuran menjadi Tumbuh dengan foto opsional, Pustaka (vitamin lahir, vitamin harian, buku, link bacaan, perkap newborn). Data lama tetap aman.
 - 1.2.0: data kelahiran lengkap (tempat, jenis persalinan, biaya), dokter/tempat/biaya per vaksin, tab Kunjungan dokter, rekap biaya, ekspor ikut diperbarui. Data lama tetap aman.
 - 1.1.0: tema warna biru pastel.
 - 1.0.0: versi pertama.
