@@ -62,6 +62,8 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.5.0: kontrol kehamilan punya kolom dokumen PDF tersendiri (hasil lab, surat dokter, dll.).
+- 1.4.0: unggahan USG, data lahir, Tumbuh, dan galeri Foto kini menerima PDF selain gambar (maks. 5 MB per PDF, ikut backup). Data lama tetap aman.
 - 1.3.0: tab Kehamilan (HPHT, kontrol kehamilan, foto USG), tab Data Lahir (hari dan weton Jawa, arti nama, ciri-ciri khusus, keterangan lainnya, foto lahir), Ukuran menjadi Tumbuh dengan foto opsional, Pustaka (vitamin kehamilan, vitamin anak, bacaan berupa link dan/atau file buku, perkap newborn). Data lama tetap aman.
 - 1.2.0: data kelahiran lengkap (tempat, jenis persalinan, biaya), dokter/tempat/biaya per vaksin, tab Kunjungan dokter, rekap biaya, ekspor ikut diperbarui. Data lama tetap aman.
 - 1.1.0: tema warna biru pastel.
