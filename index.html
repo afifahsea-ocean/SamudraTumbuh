@@ -75,6 +75,17 @@ a.b{display:inline-block;text-decoration:none}.item em.now{color:var(--leaf);fon
 .pdf{display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;color:var(--sea);background:#fff;border:2px solid var(--line);overflow:hidden;text-align:center}
 .pgrid .pdf{width:100%;height:100%;aspect-ratio:1;border-radius:12px;padding:4px;overflow-wrap:anywhere}
 .item .thm.pdf{font-size:12px}
+.x{position:sticky;top:0;float:right;z-index:5;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--ink);border:2px solid var(--line);font-size:17px;margin-left:10px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;margin-right:8px;flex:none}
+.ico{padding:10px 13px}.ico .i{margin:0}.btns .left{margin-right:auto}
+.card{clear:both;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:14px}
+.sheet h4{margin:16px 4px 8px;font-size:13px;color:var(--mute)}
+.list{background:#fff;border:2px solid var(--line);border-radius:16px;overflow:hidden}
+.list button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:none;border:0;padding:14px;color:var(--ink)}
+.list button+button{border-top:2px solid var(--line)}
+.list span{flex:1}.list small{display:block;color:var(--mute)}.list em{font-style:normal;font-size:22px;color:var(--mute)}
+.list .i,.duo .i{color:var(--sea)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo .b{display:flex;align-items:center;padding:14px}
 </style>
 </head>
 <body>
@@ -94,37 +105,40 @@ a.b{display:inline-block;text-decoration:none}.item em.now{color:var(--leaf);fon
 <div id="toast"></div>
 
 <!-- Detail anak -->
-<div class="ov" id="ovC"><div class="sheet tall">
+<div class="ov" id="ovC"><div class="sheet tall"><button class="x" id="cClose" aria-label="Tutup">✕</button>
   <div class="chead" id="cHead"></div><div id="cTabs"></div><div id="cBody"></div>
-  <div class="btns"><button class="b" id="cClose">Tutup</button></div>
+  
 </div></div>
 
 <!-- Formulir umum -->
-<div class="ov" id="ovM"><div class="sheet">
+<div class="ov" id="ovM"><div class="sheet"><button class="x" id="mNo" aria-label="Tutup">✕</button>
   <h2 id="mT"></h2><div id="mB"></div>
-  <div class="btns"><button class="b d" id="mDel" style="display:none">Hapus</button><button class="b" id="mNo">Batal</button><button class="b p" id="mOk">Simpan</button></div>
+  <div class="btns"><button class="b d ico left" id="mDel" style="display:none" aria-label="Hapus"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="b p" id="mOk">Simpan</button></div>
 </div></div>
 
 <!-- Pustaka -->
-<div class="ov" id="ovL"><div class="sheet tall">
+<div class="ov" id="ovL"><div class="sheet tall"><button class="x" id="lClose" aria-label="Tutup">✕</button>
   <div class="chead"><h2>📚 Pustaka &amp; Vitamin</h2></div><div id="lTabs" style="display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px"></div><div id="lBody"></div>
-  <div class="btns"><button class="b" id="lClose">Tutup</button></div>
+  
 </div></div>
 
 <!-- Pengaturan -->
-<div class="ov" id="ovSet"><div class="sheet">
+<div class="ov" id="ovSet"><div class="sheet"><button class="x" id="sClose" aria-label="Tutup">✕</button>
   <h2>Pengaturan</h2>
-  <div id="driveStatus" class="note" style="margin-top:8px"></div>
-  <button class="b w" id="bBackup">☁️ Backup sekarang ke Google Drive</button>
-  <button class="b w" id="bRestore">⬇️ Pulihkan dari Google Drive</button>
-  <button class="b w" id="bXls">📊 Unduh semua data (Excel)</button>
-  <button class="b w" id="bDoc">📝 Unduh semua data (Word)</button>
-  <button class="b w" id="bExport">📤 Ekspor cadangan (.json)</button>
-  <button class="b w" id="bImport">📥 Impor dari file</button>
+  <div id="driveStatus" class="note card"></div>
+  <h4>Cadangan di Google Drive</h4>
+  <div class="list">
+    <button id="bBackup"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9M12 20v-8M9 15l3-3 3 3"/></svg><span><b>Backup sekarang</b><small>Otomatis tiap ada perubahan</small></span><em>›</em></button>
+    <button id="bRestore"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9M12 12v8M9 17l3 3 3-3"/></svg><span><b>Pulihkan dari Google Drive</b></span><em>›</em></button>
+  </div>
+  <h4>Unduh semua data</h4>
+  <div class="duo"><button class="b" id="bXls"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 11h6v6H9zM9 14h6M12 11v6"/></svg>Excel</button><button class="b" id="bDoc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 11l1 6 2-4 2 4 1-6"/></svg>Word</button></div>
+  <h4>File cadangan (tanpa Google)</h4>
+  <div class="duo"><button class="b" id="bExport"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21H6V3h8l4 4v5M11 17h10M18 14l3 3-3 3"/></svg>Ekspor</button><button class="b" id="bImport"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21h6V7l-4-4H6v9M3 17h10M10 14l3 3-3 3"/></svg>Impor</button></div>
   <button class="b w d" id="bOut" style="display:none">Keluar dari akun Google</button>
   <input type="file" id="impFile" accept=".json,application/json" hidden>
   <p class="note">Alamat aplikasi: <span id="appUrl"></span></p>
-  <div class="btns"><button class="b" id="sClose">Tutup</button></div>
+  
 </div></div>
 
 <script src="config.js"></script>
@@ -366,7 +380,7 @@ const VIEWS = {
       + `<h3>Saat ini</h3><div class="kvs">${g ? kv('Tumbuh terakhir (' + fd(g.date) + ')', [g.w && g.w + ' kg', g.h && g.h + ' cm'].filter(Boolean).join(' • ')) : ''}${kv('Vaksin dasar', `${d} dari ${t} selesai`)}${nx ? kv('Vaksin berikutnya', `${nx.name}, ${fd(addM(c.born, nx.m))}`) : ''}${kv('Kontrol kehamilan', c.pg.ctl.length + ' kali')}${kv('Catatan perkembangan', c.ms.length + ' catatan')}${kv('Kunjungan dokter', c.vs.length + ' kunjungan')}${kv('Foto', c.ph.length + ' foto')}</div>`
       + (tot ? `<h3>Biaya</h3><div class="kvs">${kv('Kontrol kehamilan', rp(ck))}${kv('Persalinan', rp(c.cost))}${kv('Vaksin', rp(cv))}${kv('Kunjungan dokter', rp(cs))}${kv('Total', rp(tot))}</div>` : '')
       + (c.note ? `<h3>Catatan</h3><p style="margin:0;white-space:pre-wrap">${esc(c.note)}</p>` : '')
-      + `<div class="btns"><button class="b d" data-act="delc">Hapus anak</button><button class="b" data-act="edc">Ubah nama/tanggal</button><button class="b p" data-act="edb">Data lahir</button></div>`;
+      + `<div class="btns"><button class="b d ico left" data-act="delc" aria-label="Hapus anak"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="b" data-act="edc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Ubah</button><button class="b p" data-act="edb"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Data lahir</button></div>`;
   },
   pg(c) {
     const p = c.pg, l = [...p.ctl].sort(byDate), cs = sum(p.ctl);
