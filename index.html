@@ -317,7 +317,19 @@ const show = (id) => $(id).classList.add('show'), hide = (id) => $(id).classList
 ['ovC', 'ovSet', 'ovL'].forEach((id) => $(id).addEventListener('click', (e) => { if (e.target === $(id)) hide(id); }));
 $('cClose').onclick = () => { cur = null; hide('ovC'); };
 let mSave, mDel, mPh = {};
-const v = (id) => $(id).value.trim();
+const v = (id) => { const el = $(id), s = el.value.trim(); return el.hasAttribute('data-rp') ? s.replace(/\D/g, '') : s; }; // kolom Rupiah disimpan tanpa titik
+// Titik ribuan otomatis di kolom Rupiah: 9000000 -> 9.000.000
+const titik = (s) => s.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const ribuan = (n) => (n === '' || n == null || isNaN(+n) ? '' : titik(String(Math.round(+n))));
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!el.matches('[data-rp]')) return;
+  const before = el.value.slice(0, el.selectionStart).replace(/\D/g, '').length;
+  el.value = titik(el.value.replace(/,\d{1,2}$/, '').replace(/\D/g, ''));
+  let pos = 0;
+  for (let n = 0; n < before && pos < el.value.length; pos++) if (el.value[pos] !== '.') n++;
+  el.setSelectionRange(pos, pos);
+});
 function openM(title, html, save, del) { $('mT').textContent = title; $('mB').innerHTML = html; mSave = save; mDel = del; $('mDel').style.display = del ? '' : 'none'; show('ovM'); }
 $('mOk').onclick = async () => { if (mSave && (await mSave()) === false) return; hide('ovM'); };
 $('mDel').onclick = async () => { if (!confirm('Hapus data ini?')) return; await mDel(); hide('ovM'); };
@@ -470,7 +482,7 @@ function formBirth(c) {
     <div class="row"><div><label>Kota/kabupaten</label><input id="fCity" value="${esc(c.city)}"></div>
     <div><label>Dokter / bidan penolong</label><input id="fDr" value="${esc(c.dr)}"></div></div>
     <div class="row"><div><label>Jenis persalinan</label>${sel('fTy', ['Normal', 'Sesar', 'Vakum/forsep', 'Lainnya'], c.type)}</div>
-    <div><label>Biaya persalinan (Rp)</label><input id="fCost" type="number" min="0" inputmode="numeric" value="${esc(c.cost)}"></div></div>
+    <div><label>Biaya persalinan (Rp)</label><input id="fCost" type="text" data-rp inputmode="numeric" autocomplete="off" value="${ribuan(c.cost)}"></div></div>
     <label>Penanggung biaya</label>${sel('fPay', ['Pribadi', 'BPJS', 'Asuransi swasta', 'Lainnya'], c.pay)}
     <label>Ciri-ciri khusus</label><textarea id="fFe" style="min-height:60px" placeholder="Tahi lalat, tanda lahir, rambut, mirip siapa, dll.">${esc(c.feat)}</textarea>
     <label>Catatan persalinan</label><textarea id="fBn" style="min-height:60px" placeholder="Kondisi bayi, komplikasi, rawat gabung, dll.">${esc(c.bnote)}</textarea>
@@ -487,7 +499,7 @@ function formKc(c, id) {
   const x = c.pg.ctl.find((y) => y.id === id) || {}; mPh = { usg: x.usg || '', doc: x.doc || '' };
   openM(id ? 'Ubah kontrol kehamilan' : 'Kontrol kehamilan', `<label>Tanggal kontrol</label><input id="fD" type="date" value="${x.date || today()}">
     <div class="row"><div><label>Rumah sakit / klinik</label><input id="fPl" value="${esc(x.pl)}"></div><div><label>Dokter</label><input id="fDr" value="${esc(x.dr)}"></div></div>
-    <label>Biaya (Rp)</label><input id="fCost" type="number" min="0" inputmode="numeric" value="${esc(x.cost)}">
+    <label>Biaya (Rp)</label><input id="fCost" type="text" data-rp inputmode="numeric" autocomplete="off" value="${ribuan(x.cost)}">
     ${photoField('usg', x.usg, 'Foto / PDF USG (opsional)')}${photoField('doc', x.doc, 'Dokumen PDF: hasil lab, surat dokter, dll. (opsional)').replace('image/*,', '')}<label>Catatan lainnya</label><textarea id="fN">${esc(x.note)}</textarea>`, async () => {
     if (!$('fD').value) { toast('Tanggal wajib diisi'); return false; }
     const o = { id: id || uid(), date: $('fD').value, pl: v('fPl'), dr: v('fDr'), cost: v('fCost'), usg: mPh.usg || '', doc: mPh.doc || '', note: v('fN') };
@@ -526,7 +538,7 @@ function formVx(c, id) {
     + `<label>Tanggal diberikan (kosongkan jika belum)</label><input id="fD" type="date" value="${x.date || ''}">
     <label>Dokter / tenaga kesehatan</label><input id="fDr" value="${esc(x.dr)}">
     <label>Tempat</label><input id="fPl" value="${esc(x.pl)}" placeholder="RS / klinik / puskesmas / posyandu">
-    <label>Biaya (Rp)</label><input id="fCost" type="number" min="0" inputmode="numeric" value="${esc(x.cost)}">
+    <label>Biaya (Rp)</label><input id="fCost" type="text" data-rp inputmode="numeric" autocomplete="off" value="${ribuan(x.cost)}">
     <label>Catatan (nomor batch, reaksi)</label><textarea id="fN" style="min-height:60px">${esc(x.note)}</textarea>`, async () => {
     if (x.custom && !v('fT')) { toast('Nama vaksin wajib diisi'); return false; }
     const f = { date: $('fD').value, dr: v('fDr'), pl: v('fPl'), cost: v('fCost'), note: v('fN') };
@@ -540,7 +552,7 @@ function formVs(c, id) {
     <label>Keperluan</label><select id="fK">${['Kontrol rutin', 'Sakit', 'Darurat/IGD', 'Rawat inap', 'Lainnya'].map((o) => `<option${o === x.kind ? ' selected' : ''}>${o}</option>`).join('')}</select>
     <label>Keluhan / diagnosis</label><input id="fT" maxlength="100" value="${esc(x.title)}" placeholder="Contoh: Demam, batuk pilek">
     <div class="row"><div><label>Dokter</label><input id="fDr" value="${esc(x.dr)}"></div><div><label>Tempat</label><input id="fPl" value="${esc(x.pl)}"></div></div>
-    <label>Biaya (Rp)</label><input id="fCost" type="number" min="0" inputmode="numeric" value="${esc(x.cost)}">
+    <label>Biaya (Rp)</label><input id="fCost" type="text" data-rp inputmode="numeric" autocomplete="off" value="${ribuan(x.cost)}">
     <label>Catatan (obat, anjuran dokter)</label><textarea id="fN">${esc(x.note)}</textarea>`, async () => {
     if (!$('fD').value) { toast('Tanggal wajib diisi'); return false; }
     const o = { id: id || uid(), date: $('fD').value, kind: $('fK').value, title: v('fT'), dr: v('fDr'), pl: v('fPl'), cost: v('fCost'), note: v('fN') };
@@ -622,7 +634,7 @@ function formL(k, id) {
     vb: { h: `${childSel(x.ch)}<label>Trimester</label><select id="fF">${opts(x.fase && !TRI.includes(x.fase) ? [...TRI, x.fase] : TRI, x.fase)}</select><label>Vitamin / suplemen</label><input id="fV" value="${esc(x.vit)}" placeholder="Contoh: Asam folat"><label>Dosis</label><input id="fDo" value="${esc(x.dose)}"><label>Tanggal (opsional)</label><input id="fD" type="date" value="${x.date || ''}"><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ ch: $('fCh').value, fase: $('fF').value, vit: v('fV'), dose: v('fDo'), date: $('fD').value, note: v('fN') }), ok: (o) => o.vit && o.ch },
     vd: { h: `${childSel(x.ch)}<div class="row"><div><label>Mulai usia (bulan)</label><input id="fA" type="number" min="0" inputmode="numeric" value="${esc(x.a)}"></div><div><label>Sampai usia (bulan)</label><input id="fB" type="number" min="0" inputmode="numeric" value="${esc(x.b)}" placeholder="kosong = berlanjut"></div></div><label>Vitamin</label><input id="fV" value="${esc(x.vit)}"><label>Dosis</label><input id="fDo" value="${esc(x.dose)}" placeholder="Contoh: 1 x 0,5 ml sehari"><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ ch: $('fCh').value, a: v('fA'), b: v('fB'), vit: v('fV'), dose: v('fDo'), note: v('fN') }), ok: (o) => o.vit && o.ch && o.a !== '' },
     bk: { h: `<label>Judul</label><input id="fT" value="${esc(x.ti)}" placeholder="Judul buku / artikel / video"><label>Penulis (opsional)</label><input id="fAu" value="${esc(x.au)}"><label>Link (opsional)</label><input id="fU" type="url" value="${esc(x.url)}" placeholder="https://..."><label>File buku (opsional; PDF, gambar, EPUB, dll. maks. 30 MB)</label><input id="fBk" type="file">${x.fn ? `<p class="note">File sekarang: ${esc(x.fn)}. Pilih file lain untuk mengganti.</p>` : ''}<label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => { const f = $('fBk').files[0], raw = v('fU'), url = safeUrl(raw); if (raw && !url) { toast('Link tidak valid'); return null; } const o = { ti: v('fT'), au: v('fAu'), url, note: v('fN') }; if (f) { if (f.size > 30e6) { toast('File terlalu besar (maks. 30 MB)'); return null; } Object.assign(o, { fn: f.name, size: f.size, blob: f }); } return o; }, ok: (o) => o.ti },
-    pk: { h: `<label>Jenis / nama perlengkapan</label><input id="fT" value="${esc(x.nm)}" placeholder="Contoh: Stroller, bedong, pompa ASI"><div class="row"><div><label>Merek</label><input id="fBr" value="${esc(x.brand)}"></div><div><label>Harga (Rp)</label><input id="fP" type="number" min="0" inputmode="numeric" value="${esc(x.price)}"></div></div><label>Link (opsional)</label><input id="fU" type="url" value="${esc(x.url)}" placeholder="https://..."><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ nm: v('fT'), brand: v('fBr'), price: v('fP'), url: safeUrl(v('fU')), note: v('fN') }), ok: (o) => o.nm }
+    pk: { h: `<label>Jenis / nama perlengkapan</label><input id="fT" value="${esc(x.nm)}" placeholder="Contoh: Stroller, bedong, pompa ASI"><div class="row"><div><label>Merek</label><input id="fBr" value="${esc(x.brand)}"></div><div><label>Harga (Rp)</label><input id="fP" type="text" data-rp inputmode="numeric" autocomplete="off" value="${ribuan(x.price)}"></div></div><label>Link (opsional)</label><input id="fU" type="url" value="${esc(x.url)}" placeholder="https://..."><label>Catatan</label><textarea id="fN">${esc(x.note)}</textarea>`, get: () => ({ nm: v('fT'), brand: v('fBr'), price: v('fP'), url: safeUrl(v('fU')), note: v('fN') }), ok: (o) => o.nm }
   }[k];
   openM({ vb: 'Vitamin kehamilan', vd: 'Vitamin anak', bk: 'Bacaan', pk: 'Perlengkapan newborn' }[k], F.h, async () => {
     const o = F.get(); if (!o) return false;

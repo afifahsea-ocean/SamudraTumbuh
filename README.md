@@ -62,6 +62,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.6.1: kolom biaya dan harga otomatis memakai titik ribuan (9.000.000).
 - 1.6.0: tampilan baru Pengaturan, tombol hapus berikon tempat sampah, tombol tutup silang di atas.
 - 1.5.0: kontrol kehamilan punya kolom dokumen PDF tersendiri (hasil lab, surat dokter, dll.).
 - 1.4.0: unggahan USG, data lahir, Tumbuh, dan galeri Foto kini menerima PDF selain gambar (maks. 5 MB per PDF, ikut backup). Data lama tetap aman.
