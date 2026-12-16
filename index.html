@@ -349,7 +349,8 @@ $('mDel').onclick = async () => { if (!(await ask2('Hapus data ini?', 'Data yang
 $('mNo').onclick = () => hide('ovM');
 $('mB').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-s]'); if (b) $('fT').value = b.dataset.s;
-  const x = e.target.closest('[data-clr]'); if (x) { const k = x.dataset.clr; if (!(await ask2('Hapus file ini?', 'File akan dihapus dari data ini setelah kamu menekan Simpan.'))) return; mPh[k] = ''; $('pv_' + k).innerHTML = ''; $('mB').querySelector(`[data-pf="${k}"]`).value = ''; x.remove(); }
+  const x = e.target.closest('[data-clr]'); if (x) { const k = x.dataset.clr; if (!(await ask2('Hapus file ini?', 'File akan dihapus dari data ini setelah kamu menekan Simpan.'))) return; mPh[k] = ''; $('pv_' + k).innerHTML = ''; const inp = $('mB').querySelector(`[data-pf="${k}"]`); inp.value = ''; inp.style.display = ''; $('act_' + k).remove(); }
+  const r = e.target.closest('[data-rep]'); if (r) $('mB').querySelector(`[data-pf="${r.dataset.rep}"]`).click();
 });
 $('mB').addEventListener('change', async (e) => {
   const k = e.target.dataset.pf; if (!k || !e.target.files[0]) return;
@@ -395,7 +396,7 @@ function readFile(f, max, pdfOk) {
     r.readAsDataURL(f);
   });
 }
-const photoField = (key, src, label, max) => { const pdfOk = max !== 600; return `<label>${label || 'Foto / PDF (opsional)'}</label><input type="file" accept="image/*${pdfOk ? ',application/pdf,.pdf' : ''}" data-pf="${key}" data-max="${max || 1000}"><div id="pv_${key}">${preview(src)}</div>${src ? `<button type="button" class="b s" data-clr="${key}">Hapus file</button>` : ''}`; };
+const photoField = (key, src, label, max) => { const pdfOk = max !== 600; return `<label>${label || 'Foto / PDF (opsional)'}</label><input type="file" accept="image/*${pdfOk ? ',application/pdf,.pdf' : ''}" data-pf="${key}" data-max="${max || 1000}"${src ? ' style="display:none"' : ''}><div id="pv_${key}">${preview(src)}</div>${src ? `<div id="act_${key}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="b s" data-rep="${key}">Ganti file</button><button type="button" class="b s" data-clr="${key}">Hapus file</button></div>` : ''}`; };
 
 /* ---------- Detail anak ---------- */
 const TABS = [['ring', 'Ringkasan'], ['pg', 'Kehamilan'], ['lh', 'Data Lahir'], ['gr', 'Tumbuh'], ['ms', 'Perkembangan'], ['vx', 'Vaksin'], ['vs', 'Kunjungan'], ['ph', 'Foto']];
