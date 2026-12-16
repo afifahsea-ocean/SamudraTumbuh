@@ -188,6 +188,10 @@ function age(b, at) {
   const t = y * 12 + m;
   return t < 1 ? d + ' hari' : t < 24 ? t + ' bln' + (d ? ' ' + d + ' hr' : '') : y + ' th' + (m ? ' ' + m + ' bln' : '');
 }
+// Usia dalam bulan penuh (0 bln, 1 bln, ...), untuk satu tanggal atau rentang tanggal
+const ageMo = (b, at) => { const a = D(b), z = D(at); if (z < a) return null; let m = (z.getFullYear() - a.getFullYear()) * 12 + z.getMonth() - a.getMonth(); if (z.getDate() < a.getDate()) m--; return m; };
+const msAge = (b, from, to) => { if (!from) return '-'; const x = ageMo(b, from); if (x == null) return 'belum lahir'; const y = to ? ageMo(b, to) : x; return y == null || y === x ? x + ' bln' : x + ' bln – ' + y + ' bln'; };
+const msDate = (m) => (m.end && m.end !== m.date ? fd(m.date) + ' – ' + fd(m.end) : fd(m.date));
 const mAge = (b, at) => (D(at) - D(b)) / 864e5 / 30.4375;
 const addD = (b, n) => { const d = D(b); d.setDate(d.getDate() + n); return iso(d); };
 const gaAt = (h, at) => { const n = Math.round((D(at) - D(h)) / 864e5); return n < 0 ? '' : Math.floor(n / 7) + ' mgg ' + (n % 7) + ' hr'; };
@@ -431,7 +435,7 @@ const VIEWS = {
   },
   ms(c) {
     const l = [...c.ms].sort((a, b) => b.date.localeCompare(a.date));
-    return `<button class="b add" data-act="addms">＋ Catat perkembangan</button>` + (l.length ? l.map((m) => `<button class="item" data-act="ms" data-id="${m.id}"><b>${esc(m.title)}</b><span>${fd(m.date)} • usia ${age(c.born, m.date)} • ${esc(m.cat)}</span>${m.note ? `<p>${esc(m.note)}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan. Tulis hal-hal baru yang bisa dilakukan si kecil, misalnya tengkurap, duduk, atau kata pertama.</p>');
+    return `<button class="b add" data-act="addms">＋ Catat perkembangan</button>` + (l.length ? l.map((m) => `<button class="item" data-act="ms" data-id="${m.id}"><b>${esc(m.title)}</b><span>${msDate(m)} • usia ${msAge(c.born, m.date, m.end)} • ${esc(m.cat)}</span>${m.note ? `<p>${esc(m.note)}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan. Tulis hal-hal baru yang bisa dilakukan si kecil, misalnya tengkurap, duduk, atau kata pertama.</p>');
   },
   gr(c) {
     const l = [...c.gr].sort((a, b) => b.date.localeCompare(a.date));
@@ -536,14 +540,19 @@ async function delChild(c) {
 }
 function formMs(c, id) {
   const m = c.ms.find((x) => x.id === id) || {};
-  openM(id ? 'Ubah catatan' : 'Catatan perkembangan', `<label>Tanggal</label><input id="fD" type="date" value="${m.date || today()}">
+  openM(id ? 'Ubah catatan' : 'Catatan perkembangan', `<label>Dari tanggal</label><input id="fD" type="date" value="${m.date || today()}">
+    <label>Sampai dengan tanggal (opsional, kosongkan jika satu hari)</label><input id="fD2" type="date" value="${m.end || ''}">
+    <p class="note" id="msAge" style="margin:6px 0 0"></p>
     <label>Apa yang terjadi?</label><input id="fT" maxlength="80" value="${esc(m.title)}" placeholder="Contoh: Tengkurap pertama kali"><div class="sug">${SUG.map((s) => `<button type="button" class="chip" data-s="${s}">${s}</button>`).join('')}</div>
     <label>Kategori</label><select id="fC">${CATS.map((x) => `<option${x === m.cat ? ' selected' : ''}>${x}</option>`).join('')}</select>
     <label>Catatan</label><textarea id="fN">${esc(m.note)}</textarea>`, async () => {
     if (!v('fT') || !$('fD').value) { toast('Tanggal dan isi catatan wajib diisi'); return false; }
-    const o = { id: id || uid(), date: $('fD').value, title: v('fT'), cat: $('fC').value, note: v('fN') };
+    if ($('fD2').value && $('fD2').value < $('fD').value) { toast('Tanggal "sampai dengan" tidak boleh sebelum tanggal awal'); return false; }
+    const o = { id: id || uid(), date: $('fD').value, end: $('fD2').value, title: v('fT'), cat: $('fC').value, note: v('fN') };
     c.ms = id ? c.ms.map((x) => (x.id === id ? o : x)) : [...c.ms, o]; await commit(c, 'Tersimpan');
   }, id && (async () => { c.ms = c.ms.filter((x) => x.id !== id); await commit(c); }));
+  const upd = () => { $('msAge').textContent = 'Usia anak: ' + msAge(c.born, $('fD').value, $('fD2').value); };
+  $('fD').oninput = $('fD').onchange = $('fD2').oninput = $('fD2').onchange = upd; upd();
 }
 function formGr(c, id) {
   const g = c.gr.find((x) => x.id === id) || {}; mPh = { photo: g.photo || '' };
@@ -721,7 +730,7 @@ $('bXls').onclick = () => {
     if (c.pg.hpht) rows.push([c.name, 'Kehamilan', fd(c.pg.hpht), 'HPHT, perkiraan lahir ' + fd(addD(c.pg.hpht, 280)) + (c.pg.note ? ': ' + c.pg.note : ''), '']);
     [...c.pg.ctl].sort(byDate).forEach((x, i) => rows.push([c.name, 'Kehamilan', fd(x.date), cdet(x, i, c.pg.hpht), x.cost || '']));
     [...c.gr].sort(byDate).forEach((g) => rows.push([c.name, 'Tumbuh', fd(g.date), ukur(g) + ' (usia ' + age(c.born, g.date) + ')', '']));
-    [...c.ms].sort(byDate).forEach((m) => rows.push([c.name, 'Perkembangan', fd(m.date), m.title + (m.note ? ': ' + m.note : '') + ' (usia ' + age(c.born, m.date) + ')', '']));
+    [...c.ms].sort(byDate).forEach((m) => rows.push([c.name, 'Perkembangan', msDate(m), m.title + (m.note ? ': ' + m.note : '') + ' (usia ' + msAge(c.born, m.date, m.end) + ')', '']));
     vsort(c).forEach((x) => rows.push([c.name, 'Vaksin', x.date ? fd(x.date) : 'Belum', x.name + (vdet(x) ? ': ' + vdet(x) : ''), x.cost || '']));
     [...c.vs].sort(byDate).forEach((x) => rows.push([c.name, 'Kunjungan', fd(x.date), kdet(x), x.cost || '']));
   });
@@ -735,7 +744,7 @@ $('bDoc').onclick = () => {
   const out = R.map((c, i) => { const ck = sum(c.pg.ctl), tot = (+c.cost || 0) + sum(c.vax) + sum(c.vs) + ck; return `<h1 style="color:#3F88C5;page-break-before:${i ? 'always' : 'auto'}">${esc(c.name)}</h1><p>${[SEX[c.sex], 'lahir ' + fd(c.born), 'usia ' + age(c.born)].filter(Boolean).join(' | ')}<br>${esc(lahir(c))}${c.cost ? '<br>Biaya persalinan: ' + rp(c.cost) : ''}</p>${c.note ? `<p><i>${esc(c.note)}</i></p>` : ''}`
     + tb('Kehamilan', [...(c.pg.hpht ? [['HPHT ' + fd(c.pg.hpht), 'Perkiraan lahir ' + fd(addD(c.pg.hpht, 280)), c.pg.note, '']] : []), ...[...c.pg.ctl].sort(byDate).map((x, j) => [fd(x.date), cdet(x, j, c.pg.hpht), '', rp(x.cost)])])
     + tb('Tumbuh', [...c.gr].sort(byDate).map((g) => [fd(g.date), ukur(g)]))
-    + tb('Perkembangan', [...c.ms].sort(byDate).map((m) => [fd(m.date), m.title + (m.note ? ': ' + m.note : ''), age(c.born, m.date)]))
+    + tb('Perkembangan', [...c.ms].sort(byDate).map((m) => [msDate(m), m.title + (m.note ? ': ' + m.note : ''), msAge(c.born, m.date, m.end)]))
     + tb('Vaksin', vsort(c).map((x) => [x.name, x.date ? fd(x.date) : 'Belum', vdet(x), rp(x.cost)]))
     + tb('Kunjungan dokter', [...c.vs].sort(byDate).map((x) => [fd(x.date), kdet(x), rp(x.cost)]))
     + (tot ? `<p><b>Total biaya tercatat: ${rp(tot)}</b> (kontrol kehamilan ${rp(ck) || 'Rp 0'}, persalinan ${rp(c.cost) || 'Rp 0'}, vaksin ${rp(sum(c.vax)) || 'Rp 0'}, kunjungan ${rp(sum(c.vs)) || 'Rp 0'})</p>` : ''); }).join('');
