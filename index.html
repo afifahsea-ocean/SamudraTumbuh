@@ -402,7 +402,7 @@ const VIEWS = {
   },
   lh(c) {
     const w = weton(c.born);
-    return `<div class="kvs">${kv('Hari lahir', w.hari + ', ' + fdl(c.born))}${kv('Weton Jawa', `${w.hari} ${w.pas} (neptu ${w.neptu})`)}${kv('Jam lahir', c.time)}${kv('Nama', c.name)}${kv('Arti nama', c.nm)}${kv('Berat lahir', c.bw && c.bw + ' g')}${kv('Panjang lahir', c.bl && c.bl + ' cm')}${kv('Lingkar kepala', c.hc && c.hc + ' cm')}${kv('Usia kehamilan', c.ga && c.ga + ' minggu')}${kv('Tempat lahir', c.place)}${kv('Kota/kabupaten', c.city)}${kv('Penolong persalinan', c.dr)}${kv('Jenis persalinan', c.type)}${kv('Biaya persalinan', rp(c.cost))}${kv('Penanggung biaya', c.pay)}</div>`
+    return `<div class="kvs">${kv('Hari lahir', w.hari + ', ' + fdl(c.born))}${kv('Weton Jawa', `${w.hari} ${w.pas} (neptu ${w.neptu})`)}${kv('Jam lahir', c.time)}${kv('Nama', c.name)}${kv('Arti nama', c.nm)}${kv('Berat lahir', c.bw && c.bw + ' g')}${kv('Panjang lahir', c.bl && c.bl + ' cm')}${kv('Lingkar kepala', c.hc && c.hc + ' cm')}${kv('Lingkar dada', c.cc && c.cc + ' cm')}${kv('Usia kehamilan', c.ga && c.ga + ' minggu')}${kv('Tempat lahir', c.place)}${kv('Kota/kabupaten', c.city)}${kv('Penolong persalinan', c.dr)}${kv('Jenis persalinan', c.type)}${kv('Biaya persalinan', rp(c.cost))}${kv('Penanggung biaya', c.pay)}</div>`
       + (c.feat ? `<h3>Ciri-ciri khusus</h3><p style="margin:0;white-space:pre-wrap">${esc(c.feat)}</p>` : '') + (c.bnote ? `<h3>Catatan persalinan</h3><p style="margin:0;white-space:pre-wrap">${esc(c.bnote)}</p>` : '') + (c.bmore ? `<h3>Keterangan lainnya</h3><p style="margin:0;white-space:pre-wrap">${esc(c.bmore)}</p>` : '')
       + (c.bphoto ? `<h3>Foto / dokumen saat lahir</h3>${preview(c.bphoto)}` : '') + `<div class="btns"><button class="b p" data-act="edb">Isi / ubah data lahir</button></div>`;
   },
@@ -421,7 +421,7 @@ const VIEWS = {
     }
     return `<button class="b add" data-act="addgr">＋ Catat tumbuh</button>${chart}`
       + l.map((g) => `<button class="item" data-act="gr" data-id="${g.id}">${thumb(g.photo)}<b>${[g.w && g.w + ' kg', g.h && g.h + ' cm', g.hc && 'LK ' + g.hc + ' cm'].filter(Boolean).join(' • ')}</b><span>${fd(g.date)} • usia ${age(c.born, g.date)}</span></button>`).join('')
-      + (c.bw || c.bl ? `<div class="item"><b>Saat lahir: ${[c.bw && c.bw + ' g', c.bl && c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm'].filter(Boolean).join(' • ')}</b><span>${fd(c.born)}</span></div>` : '')
+      + (c.bw || c.bl || c.hc || c.cc ? `<div class="item"><b>Saat lahir: ${[c.bw && c.bw + ' g', c.bl && c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm', c.cc && 'LD ' + c.cc + ' cm'].filter(Boolean).join(' • ')}</b><span>${fd(c.born)}</span></div>` : '')
       + '<p class="note">Bandingkan dengan grafik KMS atau tanyakan ke posyandu/dokter anak untuk menilai pertumbuhan.</p>';
   },
   vx(c) {
@@ -478,6 +478,7 @@ function formBirth(c) {
     <div class="row"><div><label>Berat lahir (gram)</label><input id="fW" type="number" min="0" inputmode="numeric" value="${esc(c.bw)}"></div>
     <div><label>Panjang lahir (cm)</label><input id="fL" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.bl)}"></div></div>
     <label>Lingkar kepala (cm)</label><input id="fH" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.hc)}">
+    <label>Lingkar dada (cm)</label><input id="fCc" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.cc)}">
     <label>Tempat lahir (RS / klinik / bidan)</label><input id="fP" value="${esc(c.place)}">
     <div class="row"><div><label>Kota/kabupaten</label><input id="fCity" value="${esc(c.city)}"></div>
     <div><label>Dokter / bidan penolong</label><input id="fDr" value="${esc(c.dr)}"></div></div>
@@ -487,7 +488,7 @@ function formBirth(c) {
     <label>Ciri-ciri khusus</label><textarea id="fFe" style="min-height:60px" placeholder="Tahi lalat, tanda lahir, rambut, mirip siapa, dll.">${esc(c.feat)}</textarea>
     <label>Catatan persalinan</label><textarea id="fBn" style="min-height:60px" placeholder="Kondisi bayi, komplikasi, rawat gabung, dll.">${esc(c.bnote)}</textarea>
     <label>Keterangan lainnya</label><textarea id="fMo" style="min-height:60px">${esc(c.bmore)}</textarea>${photoField('bphoto', c.bphoto, 'Foto / PDF saat lahir (opsional)')}`, async () => {
-    Object.assign(c, { time: $('fTm').value, ga: v('fG'), nm: v('fNm'), bw: v('fW'), bl: v('fL'), hc: v('fH'), place: v('fP'), city: v('fCity'), dr: v('fDr'), type: $('fTy').value, cost: v('fCost'), pay: $('fPay').value, feat: v('fFe'), bnote: v('fBn'), bmore: v('fMo'), bphoto: mPh.bphoto || '' });
+    Object.assign(c, { time: $('fTm').value, ga: v('fG'), nm: v('fNm'), bw: v('fW'), bl: v('fL'), hc: v('fH'), cc: v('fCc'), place: v('fP'), city: v('fCity'), dr: v('fDr'), type: $('fTy').value, cost: v('fCost'), pay: $('fPay').value, feat: v('fFe'), bnote: v('fBn'), bmore: v('fMo'), bphoto: mPh.bphoto || '' });
     await commit(c, 'Tersimpan');
   });
 }
@@ -675,7 +676,7 @@ $('impFile').onchange = async (e) => {
 };
 const byDate = (a, b) => a.date.localeCompare(b.date);
 const ukur = (g) => [g.w && 'BB ' + g.w + ' kg', g.h && 'TB ' + g.h + ' cm', g.hc && 'LK ' + g.hc + ' cm'].filter(Boolean).join(', ');
-const lahir = (c) => { const w = weton(c.born); return [w.hari + ' ' + w.pas + ' (neptu ' + w.neptu + ')', c.time && 'pukul ' + c.time, c.nm && 'arti nama: ' + c.nm, c.bw && 'BB ' + c.bw + ' g', c.bl && 'PB ' + c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm', c.ga && c.ga + ' minggu', c.type, c.place, c.city, c.dr && 'penolong ' + c.dr, c.pay && 'dibayar ' + c.pay, c.feat && 'ciri khusus: ' + c.feat, c.bnote, c.bmore].filter(Boolean).join(', '); };
+const lahir = (c) => { const w = weton(c.born); return [w.hari + ' ' + w.pas + ' (neptu ' + w.neptu + ')', c.time && 'pukul ' + c.time, c.nm && 'arti nama: ' + c.nm, c.bw && 'BB ' + c.bw + ' g', c.bl && 'PB ' + c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm', c.cc && 'LD ' + c.cc + ' cm', c.ga && c.ga + ' minggu', c.type, c.place, c.city, c.dr && 'penolong ' + c.dr, c.pay && 'dibayar ' + c.pay, c.feat && 'ciri khusus: ' + c.feat, c.bnote, c.bmore].filter(Boolean).join(', '); };
 const vsort = (c) => [...c.vax].sort((a, b) => (a.m ?? 999) - (b.m ?? 999));
 const vdet = (x) => [x.dr, x.pl, x.note].filter(Boolean).join(', ');
 const kdet = (x) => [x.kind, x.title, x.dr, x.pl, x.note].filter(Boolean).join(', ');

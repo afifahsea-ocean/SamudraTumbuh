@@ -40,7 +40,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 ### D. Pakai
 - **Anak baru**: nama, jenis kelamin, tanggal lahir, foto profil (opsional), catatan umum. Detail lainnya diisi di tab masing-masing.
 - **Kehamilan**: HPHT (HPL dan usia kehamilan dihitung otomatis), catatan, dan kontrol kehamilan ke-1, ke-2, dst: tanggal, rumah sakit, dokter, biaya, foto USG (opsional), catatan.
-- **Data Lahir**: hari lahir dan weton Jawa (otomatis, lengkap dengan neptu), jam lahir, arti nama, berat/panjang/lingkar kepala, tempat dan kota, penolong, jenis persalinan, biaya dan penanggung, ciri-ciri khusus, catatan persalinan, keterangan lainnya, foto saat lahir (opsional).
+- **Data Lahir**: hari lahir dan weton Jawa (otomatis, lengkap dengan neptu), jam lahir, arti nama, berat/panjang/lingkar kepala/lingkar dada, tempat dan kota, penolong, jenis persalinan, biaya dan penanggung, ciri-ciri khusus, catatan persalinan, keterangan lainnya, foto saat lahir (opsional).
 - **Ringkasan**: hari dan weton lahir, usia sekarang, arti nama, HPL, ukuran terakhir, kemajuan vaksin, vaksin berikutnya, dan rekap biaya (kontrol kehamilan, persalinan, vaksin, kunjungan).
 - **Perkembangan**: catat hal baru yang bisa dilakukan anak (tengkurap, duduk, kata pertama, dll.) lengkap dengan tanggal dan usia saat itu. Ada tombol saran cepat.
 - **Tumbuh** (dulu Ukuran): catat berat, tinggi/panjang, dan lingkar kepala dari waktu ke waktu, boleh dengan foto. Grafik berat badan muncul otomatis.
@@ -62,6 +62,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.6.3: Data Lahir punya kolom lingkar dada (tampil di Data Lahir, Tumbuh, dan ekspor).
 - 1.6.2: Ringkasan selalu menampilkan total biaya per kategori dan total keseluruhan.
 - 1.6.1: kolom biaya dan harga otomatis memakai titik ribuan (9.000.000).
 - 1.6.0: tampilan baru Pengaturan, tombol hapus berikon tempat sampah, tombol tutup silang di atas.
