@@ -62,6 +62,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.6.7: nama dan jadwal (usia dalam bulan) semua vaksin bisa diubah, dan vaksin bawaan pun bisa dihapus (untuk vaksin gabungan).
 - 1.6.6: tombol Buka PDF, Ganti (ikon pensil), dan Hapus (ikon tempat sampah) sejajar dalam satu baris.
 - 1.6.5: jika file sudah ada, form menampilkan Buka PDF, Ganti file, dan Hapus file (tanpa kolom Choose File).
 - 1.6.4: hapus data/file memakai dua kali konfirmasi; PDF di daftar dan galeri Foto langsung terbuka saat diketuk (ubah lewat ikon ✎ di galeri).
