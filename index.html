@@ -34,7 +34,7 @@ main{max-width:980px;margin:0 auto;padding:14px}
 #fab:active{transform:translateY(3px);box-shadow:0 3px 0 #E57F6C}
 #banner{display:none;background:var(--sun);color:var(--navy);padding:10px 16px;text-align:center;font-weight:700;cursor:pointer}
 .ov{position:fixed;inset:0;background:#2B5B8499;display:none;align-items:flex-end;justify-content:center;z-index:20}
-.ov.show{display:flex}#ovM{z-index:30}
+.ov.show{display:flex}#ovM{z-index:30}#ovQ{z-index:40}#ovQ p{margin:8px 0 0;line-height:1.5}#ovQ input{margin-top:12px}#qOk{background:#C0392B;border-color:#C0392B}#qOk:disabled{opacity:.4}
 .sheet{background:var(--foam);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
 .sheet.tall{min-height:80vh}
 @media(min-width:700px){.ov{align-items:center}.sheet{border-radius:24px}}
@@ -73,7 +73,7 @@ textarea{min-height:80px;resize:vertical}
 a.b{display:inline-block;text-decoration:none}.item em.now{color:var(--leaf);font-weight:700}
 #cTabs,#lTabs{flex-wrap:wrap!important;overflow:visible!important}
 .pdf{display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;color:var(--sea);background:#fff;border:2px solid var(--line);overflow:hidden;text-align:center}
-.pgrid .pdf{width:100%;height:100%;aspect-ratio:1;border-radius:12px;padding:4px;overflow-wrap:anywhere}
+.pdflink{color:var(--sea);text-decoration:underline;font-weight:600}.pdft{position:relative}.pgrid .pdft .ped{position:absolute;top:4px;right:4px;width:30px;height:30px;aspect-ratio:auto;border-radius:50%;background:#fff;border:1px solid var(--line);font-size:15px;color:var(--sea)}.pgrid .pdf{width:100%;height:100%;aspect-ratio:1;border-radius:12px;padding:4px;overflow-wrap:anywhere}
 .item .thm.pdf{font-size:12px}
 .x{position:sticky;top:0;float:right;z-index:5;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--ink);border:2px solid var(--line);font-size:17px;margin-left:10px}
 .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;margin-right:8px;flex:none}
@@ -115,6 +115,7 @@ a.b{display:inline-block;text-decoration:none}.item em.now{color:var(--leaf);fon
   <h2 id="mT"></h2><div id="mB"></div>
   <div class="btns"><button class="b d ico left" id="mDel" style="display:none" aria-label="Hapus"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="b p" id="mOk">Simpan</button></div>
 </div></div>
+<div class="ov" id="ovQ"><div class="sheet"><h2 id="qT"></h2><p id="qM"></p><input id="qI" type="text" autocomplete="off" style="display:none"><div class="btns"><button class="b" id="qNo">Batal</button><button class="b p" id="qOk">Ya, hapus</button></div></div></div>
 
 <!-- Pustaka -->
 <div class="ov" id="ovL"><div class="sheet tall"><button class="x" id="lClose" aria-label="Tutup">✕</button>
@@ -313,6 +314,18 @@ $('grid').onclick = (e) => { const b = e.target.closest('.card'); if (b) { cur =
 async function commit(c, msg) { c.updated = Date.now(); await dbPut(c); await load(); changed(); if (msg) toast(msg); }
 
 /* ---------- Jendela ---------- */
+// Dialog konfirmasi hapus. Kalau `kata` diisi, harus diketik dulu agar tombol aktif.
+const ask = (judul, pesan, kata) => new Promise((res) => {
+  const i = $('qI'), ok = $('qOk');
+  $('qT').textContent = judul; $('qM').textContent = pesan;
+  i.value = ''; i.style.display = kata ? '' : 'none'; i.placeholder = kata ? 'Ketik: ' + kata : ''; ok.disabled = !!kata;
+  const done = (r) => { i.oninput = ok.onclick = $('qNo').onclick = null; hide('ovQ'); res(r); };
+  i.oninput = () => { ok.disabled = i.value.trim().toLowerCase() !== kata.trim().toLowerCase(); };
+  ok.onclick = () => done(true); $('qNo').onclick = () => done(false);
+  show('ovQ'); if (kata) setTimeout(() => i.focus(), 50);
+});
+// Hapus dengan dua kali konfirmasi: sekali klik tidak langsung menghapus.
+const ask2 = async (judul, pesan) => (await ask(judul, pesan)) && (await ask('Yakin dihapus?', 'Ini konfirmasi terakhir. Setelah dihapus, tidak bisa dikembalikan.'));
 const show = (id) => $(id).classList.add('show'), hide = (id) => $(id).classList.remove('show');
 ['ovC', 'ovSet', 'ovL'].forEach((id) => $(id).addEventListener('click', (e) => { if (e.target === $(id)) hide(id); }));
 $('cClose').onclick = () => { cur = null; hide('ovC'); };
@@ -332,11 +345,11 @@ document.addEventListener('input', (e) => {
 });
 function openM(title, html, save, del) { $('mT').textContent = title; $('mB').innerHTML = html; mSave = save; mDel = del; $('mDel').style.display = del ? '' : 'none'; show('ovM'); }
 $('mOk').onclick = async () => { if (mSave && (await mSave()) === false) return; hide('ovM'); };
-$('mDel').onclick = async () => { if (!confirm('Hapus data ini?')) return; await mDel(); hide('ovM'); };
+$('mDel').onclick = async () => { if (!(await ask2('Hapus data ini?', 'Data yang dihapus tidak bisa dikembalikan.'))) return; await mDel(); hide('ovM'); };
 $('mNo').onclick = () => hide('ovM');
-$('mB').addEventListener('click', (e) => {
+$('mB').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-s]'); if (b) $('fT').value = b.dataset.s;
-  const x = e.target.closest('[data-clr]'); if (x) { const k = x.dataset.clr; mPh[k] = ''; $('pv_' + k).innerHTML = ''; $('mB').querySelector(`[data-pf="${k}"]`).value = ''; x.remove(); }
+  const x = e.target.closest('[data-clr]'); if (x) { const k = x.dataset.clr; if (!(await ask2('Hapus file ini?', 'File akan dihapus dari data ini setelah kamu menekan Simpan.'))) return; mPh[k] = ''; $('pv_' + k).innerHTML = ''; $('mB').querySelector(`[data-pf="${k}"]`).value = ''; x.remove(); }
 });
 $('mB').addEventListener('change', async (e) => {
   const k = e.target.dataset.pf; if (!k || !e.target.files[0]) return;
@@ -361,7 +374,16 @@ function pdfUrl(src) {
   return pdfUrls.get(src);
 }
 const preview = (src) => !src ? '' : isPdf(src) ? `<a class="b s" style="margin-top:8px" href="${pdfUrl(src)}" target="_blank" rel="noopener">📄 Buka PDF</a>` : `<img class="prev" src="${src}" alt="">`;
-const thumb = (src) => !src ? '' : isPdf(src) ? '<span class="thm pdf">PDF</span>' : `<img class="thm" src="${src}" alt="">`;
+const pdfSrcs = [];
+const pdfKey = (src) => { let i = pdfSrcs.indexOf(src); if (i < 0) i = pdfSrcs.push(src) - 1; return i; };
+// Ketuk PDF di daftar/galeri langsung membuka PDF-nya
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-pdfk]'); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  const a = document.createElement('a'); a.href = pdfUrl(pdfSrcs[+t.dataset.pdfk]); a.target = '_blank'; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+}, true);
+const thumb = (src) => !src ? '' : isPdf(src) ? `<span class="thm pdf" data-pdfk="${pdfKey(src)}">PDF</span>` : `<img class="thm" src="${src}" alt="">`;
 function readFile(f, max, pdfOk) {
   if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return readPhoto(f, max);
   if (!pdfOk) return Promise.reject(new Error('Foto profil harus berupa gambar'));
@@ -398,7 +420,7 @@ const VIEWS = {
     const p = c.pg, l = [...p.ctl].sort(byDate), cs = sum(p.ctl);
     return `<div class="kvs">${kv('HPHT', fd(p.hpht))}${kv('Perkiraan lahir (HPL)', p.hpht && fd(addD(p.hpht, 280)))}${kv('Usia kehamilan saat lahir', p.hpht && gaAt(p.hpht, c.born))}${kv('Total biaya kontrol', cs && rp(cs))}</div>${p.note ? `<p class="note" style="white-space:pre-wrap">${esc(p.note)}</p>` : ''}`
       + `<div class="btns" style="margin:8px 0 12px"><button class="b" data-act="edp">Isi / ubah HPHT &amp; catatan</button></div><button class="b add" data-act="addkc">＋ Catat kontrol kehamilan</button>`
-      + (l.length ? l.map((x, i) => `<button class="item" data-act="kc" data-id="${x.id}">${thumb(x.usg)}<b>Kontrol ke-${i + 1}${x.doc ? ' 📎' : ''}</b><span>${[fd(x.date), p.hpht && gaAt(p.hpht, x.date), x.pl, x.dr].filter(Boolean).map(esc).join(' • ')}</span>${x.cost ? `<span>${rp(x.cost)}</span>` : ''}${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan kontrol. Simpan tanggal, rumah sakit, dokter, biaya, foto USG, dan catatannya.</p>');
+      + (l.length ? l.map((x, i) => `<button class="item" data-act="kc" data-id="${x.id}">${thumb(x.usg)}<b>Kontrol ke-${i + 1}${x.doc ? (isPdf(x.doc) ? ` <span class="pdflink" data-pdfk="${pdfKey(x.doc)}">📎 PDF</span>` : ' 📎') : ''}</b><span>${[fd(x.date), p.hpht && gaAt(p.hpht, x.date), x.pl, x.dr].filter(Boolean).map(esc).join(' • ')}</span>${x.cost ? `<span>${rp(x.cost)}</span>` : ''}${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan kontrol. Simpan tanggal, rumah sakit, dokter, biaya, foto USG, dan catatannya.</p>');
   },
   lh(c) {
     const w = weton(c.born);
@@ -444,7 +466,7 @@ const VIEWS = {
   },
   ph(c) {
     const l = [...c.ph].sort((a, b) => b.date.localeCompare(a.date));
-    return `<button class="b add" data-act="addph">＋ Tambah foto</button>` + (l.length ? `<div class="pgrid">${l.map((p) => `<button data-act="ph" data-id="${p.id}" aria-label="${esc(p.cap || 'Foto')}">${isPdf(p.data) ? `<span class="pdf">📄 PDF<br><small>${esc(p.cap || 'Dokumen')}</small></span>` : `<img src="${p.data}" alt="">`}</button>`).join('')}</div>` : '<p class="note">Belum ada foto. Foto bersifat opsional.</p>');
+    return `<button class="b add" data-act="addph">＋ Tambah foto</button>` + (l.length ? `<div class="pgrid">${l.map((p) => isPdf(p.data) ? `<div class="pdft"><button data-pdfk="${pdfKey(p.data)}" aria-label="Buka PDF"><span class="pdf">📄 PDF<br><small>${esc(p.cap || 'Dokumen')}</small></span></button><button class="ped" data-act="ph" data-id="${p.id}" aria-label="Ubah atau hapus">✎</button></div>` : `<button data-act="ph" data-id="${p.id}" aria-label="${esc(p.cap || 'Foto')}"><img src="${p.data}" alt=""></button>`).join('')}</div>` : '<p class="note">Belum ada foto. Foto bersifat opsional.</p>');
   }
 };
 $('cBody').onclick = (e) => {
@@ -508,7 +530,7 @@ function formKc(c, id) {
   }, id && (async () => { c.pg.ctl = c.pg.ctl.filter((y) => y.id !== id); await commit(c); }));
 }
 async function delChild(c) {
-  if (!confirm(`Hapus semua data ${c.name}? Ini tidak bisa dibatalkan.`)) return;
+  if (!(await ask(`Hapus semua data ${c.name}?`, 'Semua data, foto, dan catatan anak ini akan hilang dan tidak bisa dibatalkan. Ketik nama anak untuk melanjutkan.', c.name))) return;
   await dbDel(c.id); cur = null; hide('ovC'); await load(); changed(); toast('Data dihapus');
 }
 function formMs(c, id) {

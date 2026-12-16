@@ -62,6 +62,8 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.6.4: hapus data/file memakai dua kali konfirmasi; PDF di daftar dan galeri Foto langsung terbuka saat diketuk (ubah lewat ikon ✎ di galeri).
+- 1.6.4: konfirmasi hapus berupa dialog sendiri; hapus data dan hapus file diminta konfirmasi, hapus anak harus mengetik nama anak.
 - 1.6.3: Data Lahir punya kolom lingkar dada (tampil di Data Lahir, Tumbuh, dan ekspor).
 - 1.6.2: Ringkasan selalu menampilkan total biaya per kategori dan total keseluruhan.
 - 1.6.1: kolom biaya dan harga otomatis memakai titik ribuan (9.000.000).
