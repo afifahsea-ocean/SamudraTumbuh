@@ -353,6 +353,7 @@ $('mDel').onclick = async () => { if (!(await ask2('Hapus data ini?', 'Data yang
 $('mNo').onclick = () => hide('ovM');
 $('mB').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-s]'); if (b) $('fT').value = b.dataset.s;
+  const ct = e.target.closest('[data-cat]'); if (ct) ct.classList.toggle('on');
   const x = e.target.closest('[data-clr]'); if (x) { const k = x.dataset.clr; if (!(await ask2('Hapus file ini?', 'File akan dihapus dari data ini setelah kamu menekan Simpan.'))) return; mPh[k] = ''; $('pv_' + k).innerHTML = ''; const inp = $('mB').querySelector(`[data-pf="${k}"]`); inp.value = ''; inp.style.display = ''; $('act_' + k).remove(); }
   const r = e.target.closest('[data-rep]'); if (r) $('mB').querySelector(`[data-pf="${r.dataset.rep}"]`).click();
 });
@@ -544,11 +545,11 @@ function formMs(c, id) {
     <label>Sampai dengan tanggal (opsional, kosongkan jika satu hari)</label><input id="fD2" type="date" value="${m.end || ''}">
     <p class="note" id="msAge" style="margin:6px 0 0"></p>
     <label>Apa yang terjadi?</label><input id="fT" maxlength="80" value="${esc(m.title)}" placeholder="Contoh: Tengkurap pertama kali"><div class="sug">${SUG.map((s) => `<button type="button" class="chip" data-s="${s}">${s}</button>`).join('')}</div>
-    <label>Kategori</label><select id="fC">${CATS.map((x) => `<option${x === m.cat ? ' selected' : ''}>${x}</option>`).join('')}</select>
+    <label>Kategori (boleh pilih lebih dari satu)</label><div class="sug" id="fCat">${CATS.map((x) => `<button type="button" class="chip${(m.cat || '').split(', ').includes(x) ? ' on' : ''}" data-cat="${x}">${x}</button>`).join('')}</div>
     <label>Catatan</label><textarea id="fN">${esc(m.note)}</textarea>`, async () => {
     if (!v('fT') || !$('fD').value) { toast('Tanggal dan isi catatan wajib diisi'); return false; }
     if ($('fD2').value && $('fD2').value < $('fD').value) { toast('Tanggal "sampai dengan" tidak boleh sebelum tanggal awal'); return false; }
-    const o = { id: id || uid(), date: $('fD').value, end: $('fD2').value, title: v('fT'), cat: $('fC').value, note: v('fN') };
+    const o = { id: id || uid(), date: $('fD').value, end: $('fD2').value, title: v('fT'), cat: CATS.filter((x) => $('fCat').querySelector(`[data-cat="${x}"]`).classList.contains('on')).join(', ') || 'Lainnya', note: v('fN') };
     c.ms = id ? c.ms.map((x) => (x.id === id ? o : x)) : [...c.ms, o]; await commit(c, 'Tersimpan');
   }, id && (async () => { c.ms = c.ms.filter((x) => x.id !== id); await commit(c); }));
   const upd = () => { $('msAge').textContent = 'Usia anak: ' + msAge(c.born, $('fD').value, $('fD2').value); };
