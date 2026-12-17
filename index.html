@@ -42,6 +42,7 @@ main{max-width:980px;margin:0 auto;padding:14px}
 .chead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 #cTabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
 .chip{flex:none;border:2px solid var(--line);background:#fff;color:var(--ink);padding:6px 14px;border-radius:99px;font-size:14px}
+.srch{display:flex;gap:8px;margin:0 0 10px}.srch input{flex:1;min-width:0}.srch select{width:auto;max-width:42%}mark{background:#ffe9a8;color:inherit;border-radius:3px;padding:0 2px}
 .chip.on{background:var(--sea);border-color:var(--sea);color:#fff}
 .kvs{background:#fff;border-radius:16px;padding:4px 14px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -106,7 +107,7 @@ a.b{display:inline-block;text-decoration:none}.item em.now{color:var(--leaf);fon
 
 <!-- Detail anak -->
 <div class="ov" id="ovC"><div class="sheet tall"><button class="x" id="cClose" aria-label="Tutup">✕</button>
-  <div class="chead" id="cHead"></div><div id="cTabs"></div><div id="cBody"></div>
+  <div class="chead" id="cHead"></div><div class="srch"><input id="cQ" type="search" placeholder="Cari di data anak, mis. tummy time, fetomaternal" autocomplete="off"><select id="cQs" aria-label="Cari di"></select></div><div id="cTabs"></div><div id="cBody"></div>
   
 </div></div>
 
@@ -191,6 +192,9 @@ function age(b, at) {
 // Usia dalam bulan penuh (0 bln, 1 bln, ...), untuk satu tanggal atau rentang tanggal
 const ageMo = (b, at) => { const a = D(b), z = D(at); if (z < a) return null; let m = (z.getFullYear() - a.getFullYear()) * 12 + z.getMonth() - a.getMonth(); if (z.getDate() < a.getDate()) m--; return m; };
 const msAge = (b, from, to) => { if (!from) return '-'; const x = ageMo(b, from); if (x == null) return 'belum lahir'; const y = to ? ageMo(b, to) : x; return y == null || y === x ? x + ' bln' : x + ' bln – ' + y + ' bln'; };
+const msStim = (m) => m.stim || '';
+const msDev = (m) => (m.dev != null ? m.dev : [m.title, m.note].filter(Boolean).join(' — '));
+const msText = (m) => [msStim(m) && 'Stimulasi: ' + msStim(m), msDev(m) && 'Perkembangan: ' + msDev(m)].filter(Boolean).join('. ');
 const msDate = (m) => (m.end && m.end !== m.date ? fd(m.date) + ' – ' + fd(m.end) : fd(m.date));
 const mAge = (b, at) => (D(at) - D(b)) / 864e5 / 30.4375;
 const addD = (b, n) => { const d = D(b); d.setDate(d.getDate() + n); return iso(d); };
@@ -352,7 +356,7 @@ $('mOk').onclick = async () => { if (mSave && (await mSave()) === false) return;
 $('mDel').onclick = async () => { if (!(await ask2('Hapus data ini?', 'Data yang dihapus tidak bisa dikembalikan.'))) return; await mDel(); hide('ovM'); };
 $('mNo').onclick = () => hide('ovM');
 $('mB').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-s]'); if (b) $('fT').value = b.dataset.s;
+  const b = e.target.closest('[data-s]'); if (b) { const d = $('fDev'); d.value = d.value.trim() ? d.value.trim() + ', ' + b.dataset.s : b.dataset.s; }
   const ct = e.target.closest('[data-cat]'); if (ct) ct.classList.toggle('on');
   const x = e.target.closest('[data-clr]'); if (x) { const k = x.dataset.clr; if (!(await ask2('Hapus file ini?', 'File akan dihapus dari data ini setelah kamu menekan Simpan.'))) return; mPh[k] = ''; $('pv_' + k).innerHTML = ''; const inp = $('mB').querySelector(`[data-pf="${k}"]`); inp.value = ''; inp.style.display = ''; $('act_' + k).remove(); }
   const r = e.target.closest('[data-rep]'); if (r) $('mB').querySelector(`[data-pf="${r.dataset.rep}"]`).click();
@@ -410,9 +414,40 @@ function renderC() {
   const c = getC();
   $('cHead').innerHTML = `${avatar(c)}<div><h2>${esc(c.name)}</h2><span class="note">${[SEX[c.sex], age(c.born)].filter(Boolean).join(' • ')}</span></div>`;
   $('cTabs').innerHTML = TABS.map(([k, l]) => `<button class="chip${k === tab ? ' on' : ''}" data-t="${k}">${l}</button>`).join('');
-  $('cBody').innerHTML = VIEWS[tab](c);
+  const sel = $('cQs'); if (!sel.options.length) sel.innerHTML = '<option value="all">Semua</option>' + TABS.filter(([k]) => k !== 'ring').map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+  renderBody();
 }
-$('cTabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; renderC(); } };
+function renderBody() {
+  const c = getC(), q = $('cQ').value.trim();
+  $('cBody').innerHTML = q ? searchView(c, q, $('cQs').value) : VIEWS[tab](c);
+}
+const flat = (o) => Object.entries(o).filter(([k, x]) => k !== 'id' && (typeof x === 'number' || (typeof x === 'string' && !x.startsWith('data:')))).map(([, x]) => String(x));
+function searchView(c, q, scope) {
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const G = { lh: [], pg: [], gr: [], ms: [], vx: [], vs: [], ph: [] };
+  const add = (g, o, act, id, title) => {
+    const parts = flat(o), all = (title + ' ' + parts.join(' ')).toLowerCase();
+    if (!terms.every((t) => all.includes(t))) return;
+    const hit = parts.find((x) => x.toLowerCase().includes(terms[0])) || '';
+    const i = Math.max(0, hit.toLowerCase().indexOf(terms[0]) - 40);
+    G[g].push({ act, id, title, snip: (i ? '…' : '') + hit.slice(i, i + 140) + (hit.length > i + 140 ? '…' : '') });
+  };
+  const top = {}; Object.entries(c).forEach(([k, x]) => { if (typeof x !== 'object') top[k] = x; });
+  add('lh', top, 'edb', '', 'Data anak & data lahir');
+  add('pg', c.pg, 'edp', '', 'Kehamilan: HPHT & catatan');
+  [...c.pg.ctl].sort(byDate).forEach((x, i) => add('pg', x, 'kc', x.id, 'Kontrol ke-' + (i + 1) + (x.date ? ' • ' + fd(x.date) : '')));
+  c.gr.forEach((x) => add('gr', x, 'gr', x.id, 'Tumbuh' + (x.date ? ' • ' + fd(x.date) : '')));
+  c.ms.forEach((x) => add('ms', { ...x, t: msText(x) }, 'ms', x.id, 'Perkembangan • ' + msDate(x)));
+  c.vax.forEach((x) => add('vx', x, 'vx', x.id, 'Vaksin: ' + x.name));
+  c.vs.forEach((x) => add('vs', x, 'vs', x.id, 'Kunjungan' + (x.date ? ' • ' + fd(x.date) : '')));
+  c.ph.forEach((x) => add('ph', x, 'ph', x.id, 'Foto' + (x.date ? ' • ' + fd(x.date) : '')));
+  const re = new RegExp('(' + terms.map((t) => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  const hl = (t) => esc(t).replace(re, '<mark>$1</mark>');
+  const out = TABS.filter(([k]) => G[k] && (scope === 'all' || scope === k) && G[k].length).map(([k, l]) => `<h3>${l} (${G[k].length})</h3>` + G[k].map((r) => `<button class="item" data-act="${r.act}" data-id="${r.id}"><b>${hl(r.title)}</b>${r.snip ? `<span>${hl(r.snip)}</span>` : ''}</button>`).join('')).join('');
+  return out || '<p class="note">Tidak ada hasil. Coba kata lain atau pilih "Semua".</p>';
+}
+$('cQ').oninput = $('cQs').onchange = renderBody;
+$('cTabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; $('cQ').value = ''; renderC(); } };
 const VIEWS = {
   ring(c) {
     const g = lastGr(c), nx = nextVax(c), [d, t] = vp(c), cv = sum(c.vax), cs = sum(c.vs), ck = sum(c.pg.ctl), tot = (+c.cost || 0) + cv + cs + ck, w = weton(c.born);
@@ -436,7 +471,7 @@ const VIEWS = {
   },
   ms(c) {
     const l = [...c.ms].sort((a, b) => b.date.localeCompare(a.date));
-    return `<button class="b add" data-act="addms">＋ Catat perkembangan</button>` + (l.length ? l.map((m) => `<button class="item" data-act="ms" data-id="${m.id}"><b>${esc(m.title)}</b><span>${msDate(m)} • usia ${msAge(c.born, m.date, m.end)} • ${esc(m.cat)}</span>${m.note ? `<p>${esc(m.note)}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan. Tulis hal-hal baru yang bisa dilakukan si kecil, misalnya tengkurap, duduk, atau kata pertama.</p>');
+    return `<button class="b add" data-act="addms">＋ Catat perkembangan</button>` + (l.length ? l.map((m) => `<button class="item" data-act="ms" data-id="${m.id}"><b>${msDate(m)} • usia ${msAge(c.born, m.date, m.end)}</b>${msStim(m) ? `<p style="white-space:pre-wrap"><b>Stimulasi:</b> ${esc(msStim(m))}</p>` : ''}${msDev(m) ? `<p style="white-space:pre-wrap"><b>Perkembangan:</b> ${esc(msDev(m))}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan. Tulis hal-hal baru yang bisa dilakukan si kecil, misalnya tengkurap, duduk, atau kata pertama.</p>');
   },
   gr(c) {
     const l = [...c.gr].sort((a, b) => b.date.localeCompare(a.date));
@@ -544,12 +579,12 @@ function formMs(c, id) {
   openM(id ? 'Ubah catatan' : 'Catatan perkembangan', `<label>Dari tanggal</label><input id="fD" type="date" value="${m.date || today()}">
     <label>Sampai dengan tanggal (opsional, kosongkan jika satu hari)</label><input id="fD2" type="date" value="${m.end || ''}">
     <p class="note" id="msAge" style="margin:6px 0 0"></p>
-    <label>Apa yang terjadi?</label><input id="fT" maxlength="80" value="${esc(m.title)}" placeholder="Contoh: Tengkurap pertama kali"><div class="sug">${SUG.map((s) => `<button type="button" class="chip" data-s="${s}">${s}</button>`).join('')}</div>
-    <label>Kategori (boleh pilih lebih dari satu)</label><div class="sug" id="fCat">${CATS.map((x) => `<button type="button" class="chip${(m.cat || '').split(', ').includes(x) ? ' on' : ''}" data-cat="${x}">${x}</button>`).join('')}</div>
-    <label>Catatan</label><textarea id="fN">${esc(m.note)}</textarea>`, async () => {
-    if (!v('fT') || !$('fD').value) { toast('Tanggal dan isi catatan wajib diisi'); return false; }
+    <label>Stimulasi</label><textarea id="fStim" placeholder="Contoh: tummy time 3x sehari, diajak bicara, musik">${esc(msStim(m))}</textarea>
+    <label>Perkembangan</label><textarea id="fDev" placeholder="Contoh: mulai mengangkat kepala">${esc(msDev(m))}</textarea><div class="sug">${SUG.map((s) => `<button type="button" class="chip" data-s="${s}">${s}</button>`).join('')}</div>`, async () => {
+    if (!$('fD').value) { toast('Tanggal wajib diisi'); return false; }
+    if (!v('fStim') && !v('fDev')) { toast('Isi Stimulasi atau Perkembangan'); return false; }
     if ($('fD2').value && $('fD2').value < $('fD').value) { toast('Tanggal "sampai dengan" tidak boleh sebelum tanggal awal'); return false; }
-    const o = { id: id || uid(), date: $('fD').value, end: $('fD2').value, title: v('fT'), cat: CATS.filter((x) => $('fCat').querySelector(`[data-cat="${x}"]`).classList.contains('on')).join(', ') || 'Lainnya', note: v('fN') };
+    const o = { id: id || uid(), date: $('fD').value, end: $('fD2').value, stim: v('fStim'), dev: v('fDev'), title: (v('fDev') || v('fStim')).slice(0, 80), cat: m.cat || '', note: '' };
     c.ms = id ? c.ms.map((x) => (x.id === id ? o : x)) : [...c.ms, o]; await commit(c, 'Tersimpan');
   }, id && (async () => { c.ms = c.ms.filter((x) => x.id !== id); await commit(c); }));
   const upd = () => { $('msAge').textContent = 'Usia anak: ' + msAge(c.born, $('fD').value, $('fD2').value); };
@@ -731,7 +766,7 @@ $('bXls').onclick = () => {
     if (c.pg.hpht) rows.push([c.name, 'Kehamilan', fd(c.pg.hpht), 'HPHT, perkiraan lahir ' + fd(addD(c.pg.hpht, 280)) + (c.pg.note ? ': ' + c.pg.note : ''), '']);
     [...c.pg.ctl].sort(byDate).forEach((x, i) => rows.push([c.name, 'Kehamilan', fd(x.date), cdet(x, i, c.pg.hpht), x.cost || '']));
     [...c.gr].sort(byDate).forEach((g) => rows.push([c.name, 'Tumbuh', fd(g.date), ukur(g) + ' (usia ' + age(c.born, g.date) + ')', '']));
-    [...c.ms].sort(byDate).forEach((m) => rows.push([c.name, 'Perkembangan', msDate(m), m.title + (m.note ? ': ' + m.note : '') + ' (usia ' + msAge(c.born, m.date, m.end) + ')', '']));
+    [...c.ms].sort(byDate).forEach((m) => rows.push([c.name, 'Perkembangan', msDate(m), msText(m) + ' (usia ' + msAge(c.born, m.date, m.end) + ')', '']));
     vsort(c).forEach((x) => rows.push([c.name, 'Vaksin', x.date ? fd(x.date) : 'Belum', x.name + (vdet(x) ? ': ' + vdet(x) : ''), x.cost || '']));
     [...c.vs].sort(byDate).forEach((x) => rows.push([c.name, 'Kunjungan', fd(x.date), kdet(x), x.cost || '']));
   });
@@ -745,7 +780,7 @@ $('bDoc').onclick = () => {
   const out = R.map((c, i) => { const ck = sum(c.pg.ctl), tot = (+c.cost || 0) + sum(c.vax) + sum(c.vs) + ck; return `<h1 style="color:#3F88C5;page-break-before:${i ? 'always' : 'auto'}">${esc(c.name)}</h1><p>${[SEX[c.sex], 'lahir ' + fd(c.born), 'usia ' + age(c.born)].filter(Boolean).join(' | ')}<br>${esc(lahir(c))}${c.cost ? '<br>Biaya persalinan: ' + rp(c.cost) : ''}</p>${c.note ? `<p><i>${esc(c.note)}</i></p>` : ''}`
     + tb('Kehamilan', [...(c.pg.hpht ? [['HPHT ' + fd(c.pg.hpht), 'Perkiraan lahir ' + fd(addD(c.pg.hpht, 280)), c.pg.note, '']] : []), ...[...c.pg.ctl].sort(byDate).map((x, j) => [fd(x.date), cdet(x, j, c.pg.hpht), '', rp(x.cost)])])
     + tb('Tumbuh', [...c.gr].sort(byDate).map((g) => [fd(g.date), ukur(g)]))
-    + tb('Perkembangan', [...c.ms].sort(byDate).map((m) => [msDate(m), m.title + (m.note ? ': ' + m.note : ''), msAge(c.born, m.date, m.end)]))
+    + tb('Perkembangan', [...c.ms].sort(byDate).map((m) => [msDate(m), msText(m), msAge(c.born, m.date, m.end)]))
     + tb('Vaksin', vsort(c).map((x) => [x.name, x.date ? fd(x.date) : 'Belum', vdet(x), rp(x.cost)]))
     + tb('Kunjungan dokter', [...c.vs].sort(byDate).map((x) => [fd(x.date), kdet(x), rp(x.cost)]))
     + (tot ? `<p><b>Total biaya tercatat: ${rp(tot)}</b> (kontrol kehamilan ${rp(ck) || 'Rp 0'}, persalinan ${rp(c.cost) || 'Rp 0'}, vaksin ${rp(sum(c.vax)) || 'Rp 0'}, kunjungan ${rp(sum(c.vs)) || 'Rp 0'})</p>` : ''); }).join('');
