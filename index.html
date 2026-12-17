@@ -70,6 +70,7 @@ textarea{min-height:80px;resize:vertical}
 .note{color:var(--mute);font-size:13px}
 .prev{max-width:100%;border-radius:12px;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:40;max-width:90%;text-align:center}
+.vbw{overflow-x:auto;background:#fff;border-radius:14px;border:2px solid var(--line);margin-top:6px}.vbm table{border-collapse:collapse;width:100%;font-size:13px}.vbm th,.vbm td{padding:8px 10px}.vbm thead th{background:#e8f2fb;color:var(--ink);min-width:96px;text-align:center;vertical-align:bottom}.vbm tbody th{text-align:left;position:sticky;left:0;background:#e8f2fb;color:var(--ink);white-space:nowrap}.vbm td{text-align:center;border-top:1px solid var(--line);border-left:1px solid var(--line)}.ck{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#4FAE6E;color:#fff;font-weight:700;font-size:14px}
 .mfiles{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.mft{position:relative;width:84px;height:84px}.mfo{width:100%;height:100%;padding:0;border-radius:12px;overflow:hidden;border:2px solid var(--line);background:#fff;display:grid;place-items:center;font-size:12px;color:var(--sea);font-weight:700}.mfo img{width:100%;height:100%;object-fit:cover}.mfx{position:absolute;top:3px;right:3px;width:26px;height:26px;padding:0;border-radius:50%;background:#fff;border:1px solid var(--line);color:#b3402f;display:grid;place-items:center}.mfx .i{width:14px;height:14px;margin:0}.mfa{width:84px;height:84px;border:2px dashed var(--line);border-radius:12px;background:#fff;color:var(--sea);font-weight:700;font-size:12px}.mfa span{display:block;font-size:26px;line-height:1}
 .item .thm{float:right;width:52px;height:52px;border-radius:10px;object-fit:cover;margin-left:8px}
 .b.s{padding:5px 12px;font-size:13px}.fwrap .b{margin-top:0!important}.fwrap .i{margin:0}.fwrap .prev{margin-top:0}.fwrap>div:empty{display:none}.fwrap>div:has(.prev){flex:0 0 100%}.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
@@ -714,19 +715,31 @@ function driveStatus() {
 
 /* ---------- Pustaka & vitamin ---------- */
 const LT = [['vb', 'Vitamin kehamilan'], ['vd', 'Vitamin anak'], ['bk', 'Bacaan'], ['pk', 'Perkap newborn']];
+const FASE = ['Sebelum hamil', 'Trimester 1', 'Trimester 2', 'Trimester 3'];
+// Tabel ringkas: kolom = vitamin, baris = fase kehamilan, ✓ = vitamin diminum pada fase itu
+function vbMatrix(items) {
+  const its = items.filter((x) => x.fase); if (!its.length) return '';
+  const rows = [...FASE]; its.forEach((x) => [x.fase, x.fase2].forEach((f) => { if (f && !rows.includes(f)) rows.push(f); }));
+  const covers = (x, r) => {
+    if (!x.fase2 || x.fase2 === x.fase) return r === x.fase;
+    const a = FASE.indexOf(x.fase), b = FASE.indexOf(x.fase2), ri = FASE.indexOf(r);
+    return a >= 0 && b >= 0 ? ri >= Math.min(a, b) && ri <= Math.max(a, b) : r === x.fase || r === x.fase2;
+  };
+  return `<div class="vbm"><div class="gh" style="margin-top:14px">Ringkasan vitamin per fase</div><div class="vbw"><table><thead><tr><th></th>${its.map((x) => `<th>${esc(x.vit)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr><th>${esc(r)}</th>${its.map((x) => `<td>${covers(x, r) ? '<span class="ck">✓</span>' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
 const faseTx = (x) => (x.fase2 && x.fase2 !== x.fase ? (x.fase || '…') + ' – ' + x.fase2 : x.fase);
 const TRI = ['', 'Sebelum hamil', 'Trimester 1', 'Trimester 2', 'Trimester 3', 'Lainnya'];
 let ltab = 'vb';
 const safeUrl = (u) => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const p = new URL(u); return /^https?:$/.test(p.protocol) ? p.href : ''; } catch { return ''; } };
 const chName = (id) => { const i = R.findIndex((x) => x.id === id); return i < 0 ? 'Anak (sudah dihapus)' : `Anak ${i + 1} • ${R[i].name}`; };
 const childSel = (val) => `<label>Anak</label><select id="fCh">${R.map((x, i) => `<option value="${x.id}"${x.id === val ? ' selected' : ''}>Anak ${i + 1} • ${esc(x.name)}</option>`).join('')}</select>`;
-const grp = (list, fn) => { const g = {}; list.forEach((x) => (g[x.ch] ||= []).push(x)); return [...R.map((c) => c.id), ...Object.keys(g)].filter((k, i, a) => g[k] && a.indexOf(k) === i).map((k) => `<div class="gh">${esc(chName(k))}</div>` + g[k].map(fn).join('')).join(''); };
+const grp = (list, fn, after) => { const g = {}; list.forEach((x) => (g[x.ch] ||= []).push(x)); return [...R.map((c) => c.id), ...Object.keys(g)].filter((k, i, a) => g[k] && a.indexOf(k) === i).map((k) => `<div class="gh">${esc(chName(k))}</div>` + g[k].map(fn).join('') + (after ? after(g[k]) : '')).join(''); };
 const rng = (a, b) => { const f = (m) => (m >= 24 && m % 12 === 0 ? m / 12 + ' th' : m + ' bln'); return b === '' || b == null ? 'mulai ' + f(+a) : f(+a) + ' – ' + f(+b); };
 const empty = (t) => `<p class="note">${t}</p>`;
 const opts = (a, val) => a.map((o) => `<option${o === val ? ' selected' : ''}>${o}</option>`).join('');
 const acts = (id, extra) => `<div class="acts">${extra || ''}<button class="b s" data-act="le" data-id="${id}">Ubah</button></div>`;
 const LV = {
-  async vb() { return grp(L.vb, (x) => `<button class="item" data-act="le" data-id="${x.id}"><b>${esc(x.vit)}</b><span>${[faseTx(x), x.dose && 'dosis ' + x.dose, x.date && fd(x.date)].filter(Boolean).map(esc).join(' • ')}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`) || empty('Belum ada catatan. Simpan vitamin/suplemen yang diminum selama kehamilan untuk tiap anak (anak 1, anak 2, dst): nama vitamin, dosis, dan trimesternya.'); },
+  async vb() { return grp(L.vb, (x) => `<button class="item" data-act="le" data-id="${x.id}"><b>${esc(x.vit)}</b><span>${[faseTx(x), x.dose && 'dosis ' + x.dose, x.date && fd(x.date)].filter(Boolean).map(esc).join(' • ')}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`, vbMatrix) || empty('Belum ada catatan. Simpan vitamin/suplemen yang diminum selama kehamilan untuk tiap anak (anak 1, anak 2, dst): nama vitamin, dosis, dan trimesternya.'); },
   async vd() {
     return grp([...L.vd].sort((a, b) => +a.a - +b.a), (x) => { const c = R.find((r) => r.id === x.ch), m = c ? mAge(c.born, today()) : -1, on = c && m >= +x.a && (x.b === '' || m <= +x.b);
       return `<button class="item" data-act="le" data-id="${x.id}"><b>Usia ${rng(x.a, x.b)}: ${esc(x.vit)}</b>${on ? '<em class="now">● Sesuai usia sekarang</em>' : ''}<span>${x.dose ? 'Dosis ' + esc(x.dose) : ''}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`; }) || empty('Belum ada catatan. Tulis per usia anak: vitamin apa dan dosisnya berapa, untuk tiap anak.');
