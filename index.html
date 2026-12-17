@@ -504,7 +504,7 @@ const VIEWS = {
       return `<em class="${df < 0 ? 'late' : df <= 30 ? 'soon' : ''}">${df < 0 ? 'Terlewat • ' : df <= 30 ? 'Segera • ' : 'Jadwal • '}${fd(due)}</em>`;
     };
     const det = (x) => [x.dr, x.pl, x.cost && rp(x.cost)].filter(Boolean).join(' • ');
-    const ua = (x) => (x.date && x.m != null ? `<span>Waktu pemberian ideal: ${mLbl(x.m)} (sekitar ${fd(addM(c.born, x.m))})</span>` : '');
+    const ua = (x) => (x.m != null ? `<span>Waktu pemberian ideal: ${mLbl(x.m)} (sekitar ${fd(addM(c.born, x.m))})</span>` : '');
     return `<b>Vaksin dasar: ${d} dari ${t} selesai</b><div class="bar"><i style="width:${t ? (d / t) * 100 : 0}%"></i></div>${cv ? `<p class="note" style="margin:0 0 10px">Total biaya vaksin: <b>${rp(cv)}</b></p>` : ''}<button class="b add" data-act="addvx">＋ Vaksin lain</button>`
       + Object.entries(gs).map(([k, a]) => `<div class="gh">${k}</div>` + a.map((x) => `<button class="item" data-act="vx" data-id="${x.id}"><b>${esc(x.name)}</b>${x.k ? '<small>Anjuran IDAI</small>' : ''}${st(x)}${ua(x)}${det(x) ? `<span>${esc(det(x))}</span>` : ''}${x.note ? `<span>${esc(x.note)}</span>` : ''}</button>`).join('')).join('')
       + '<p class="note">Ketuk vaksin untuk mengubah nama dan jadwal, atau mengisi tanggal, dokter, tempat, dan biaya. Jadwal mengikuti program Kemenkes dan anjuran IDAI; ikuti saran dokter atau bidan untuk jadwal anakmu.</p>';
@@ -623,8 +623,7 @@ function vxInfo(c, date, m) {
 }
 function formVx(c, id) {
   const x = c.vax.find((y) => y.id === id) || { custom: 1, date: today() };
-  openM(id ? 'Vaksin' : 'Vaksin lain', `<label>Nama vaksin (bisa diubah, mis. untuk vaksin gabungan)</label><input id="fT" maxlength="80" value="${esc(x.name)}">
-    <label>Jadwal: usia (bulan; 0 = saat lahir; kosongkan jika tanpa jadwal)</label><input id="fM" type="number" min="0" max="216" inputmode="numeric" value="${x.m == null ? '' : x.m}">`
+  openM(id ? 'Vaksin' : 'Vaksin lain', `<label>Nama vaksin (bisa diubah, mis. untuk vaksin gabungan)</label><input id="fT" maxlength="80" value="${esc(x.name)}">`
     + `<label>Tanggal diberikan (kosongkan jika belum)</label><input id="fD" type="date" value="${x.date || ''}">
     <p class="note" id="vxAge" style="margin:6px 0 0"></p>
     <label>Dokter / tenaga kesehatan</label><input id="fDr" value="${esc(x.dr)}">
@@ -632,13 +631,12 @@ function formVx(c, id) {
     <label>Biaya (Rp)</label><input id="fCost" type="text" data-rp inputmode="numeric" autocomplete="off" value="${ribuan(x.cost)}">
     <label>Catatan (nomor batch, reaksi)</label><textarea id="fN" style="min-height:60px">${esc(x.note)}</textarea>`, async () => {
     if (!v('fT')) { toast('Nama vaksin wajib diisi'); return false; }
-    const m = v('fM') === '' ? null : Math.max(0, Math.round(+v('fM')));
-    const f = { name: v('fT'), m, date: $('fD').value, dr: v('fDr'), pl: v('fPl'), cost: v('fCost'), note: v('fN') };
-    if (id) Object.assign(x, f); else c.vax.push({ ...f, id: uid(), k: 0, custom: 1 });
+    const f = { name: v('fT'), date: $('fD').value, dr: v('fDr'), pl: v('fPl'), cost: v('fCost'), note: v('fN') };
+    if (id) Object.assign(x, f); else c.vax.push({ ...f, id: uid(), m: null, k: 0, custom: 1 });
     await commit(c, 'Tersimpan');
   }, id && (async () => { c.vax = c.vax.filter((y) => y.id !== id); await commit(c); }));
-  const upd = () => { $('vxAge').innerHTML = vxInfo(c, $('fD').value, v('fM') === '' ? null : +v('fM')).map(esc).join('<br>'); };
-  $('fD').oninput = $('fD').onchange = $('fM').oninput = upd; upd();
+  const upd = () => { $('vxAge').innerHTML = vxInfo(c, $('fD').value, x.m).map(esc).join('<br>'); };
+  $('fD').oninput = $('fD').onchange = upd; upd();
 }
 function formVs(c, id) {
   const x = c.vs.find((y) => y.id === id) || {};
