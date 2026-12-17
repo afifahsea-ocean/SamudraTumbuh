@@ -195,6 +195,7 @@ const msAge = (b, from, to) => { if (!from) return '-'; const x = ageMo(b, from)
 const msStim = (m) => m.stim || '';
 const msDev = (m) => (m.dev != null ? m.dev : [m.title, m.note].filter(Boolean).join(' — '));
 const msText = (m) => [msStim(m) && 'Stimulasi: ' + msStim(m), msDev(m) && 'Perkembangan: ' + msDev(m)].filter(Boolean).join('. ');
+const msJudul = (c, m) => 'Perkembangan Usia ' + msAge(c.born, m.date, m.end).replace(' bln – ', ' – ').replace(/ bln/g, ' Bulan');
 const msDate = (m) => (m.end && m.end !== m.date ? fd(m.date) + ' – ' + fd(m.end) : fd(m.date));
 const mAge = (b, at) => (D(at) - D(b)) / 864e5 / 30.4375;
 const addD = (b, n) => { const d = D(b); d.setDate(d.getDate() + n); return iso(d); };
@@ -437,7 +438,7 @@ function searchView(c, q, scope) {
   add('pg', c.pg, 'edp', '', 'Kehamilan: HPHT & catatan');
   [...c.pg.ctl].sort(byDate).forEach((x, i) => add('pg', x, 'kc', x.id, 'Kontrol ke-' + (i + 1) + (x.date ? ' • ' + fd(x.date) : '')));
   c.gr.forEach((x) => add('gr', x, 'gr', x.id, 'Tumbuh' + (x.date ? ' • ' + fd(x.date) : '')));
-  c.ms.forEach((x) => add('ms', { ...x, t: msText(x) }, 'ms', x.id, 'Perkembangan usia ' + msAge(c.born, x.date, x.end)));
+  c.ms.forEach((x) => add('ms', { ...x, t: msText(x) }, 'ms', x.id, msJudul(c, x)));
   c.vax.forEach((x) => add('vx', x, 'vx', x.id, 'Vaksin: ' + x.name));
   c.vs.forEach((x) => add('vs', x, 'vs', x.id, 'Kunjungan' + (x.date ? ' • ' + fd(x.date) : '')));
   c.ph.forEach((x) => add('ph', x, 'ph', x.id, 'Foto' + (x.date ? ' • ' + fd(x.date) : '')));
@@ -471,7 +472,7 @@ const VIEWS = {
   },
   ms(c) {
     const l = [...c.ms].sort((a, b) => b.date.localeCompare(a.date));
-    return `<button class="b add" data-act="addms">＋ Catat perkembangan</button>` + (l.length ? l.map((m) => `<button class="item" data-act="ms" data-id="${m.id}"><b>${msDate(m)} • usia ${msAge(c.born, m.date, m.end)}</b>${msStim(m) ? `<p style="white-space:pre-wrap"><b>Stimulasi:</b> ${esc(msStim(m))}</p>` : ''}${msDev(m) ? `<p style="white-space:pre-wrap"><b>Perkembangan:</b> ${esc(msDev(m))}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan. Tulis hal-hal baru yang bisa dilakukan si kecil, misalnya tengkurap, duduk, atau kata pertama.</p>');
+    return `<button class="b add" data-act="addms">＋ Catat perkembangan</button>` + (l.length ? l.map((m) => `<button class="item" data-act="ms" data-id="${m.id}"><b>${msJudul(c, m)}</b><span>${msDate(m)}</span>${msStim(m) ? `<p style="white-space:pre-wrap"><b>Stimulasi:</b> ${esc(msStim(m))}</p>` : ''}${msDev(m) ? `<p style="white-space:pre-wrap"><b>Perkembangan:</b> ${esc(msDev(m))}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan. Tulis hal-hal baru yang bisa dilakukan si kecil, misalnya tengkurap, duduk, atau kata pertama.</p>');
   },
   gr(c) {
     const l = [...c.gr].sort((a, b) => b.date.localeCompare(a.date));
