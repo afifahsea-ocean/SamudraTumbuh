@@ -717,15 +717,52 @@ function driveStatus() {
 const LT = [['vb', 'Vitamin kehamilan'], ['vd', 'Vitamin anak'], ['bk', 'Bacaan'], ['pk', 'Perkap newborn']];
 const FASE = ['Sebelum hamil', 'Trimester 1', 'Trimester 2', 'Trimester 3'];
 // Tabel ringkas: kolom = vitamin, baris = fase kehamilan, ✓ = vitamin diminum pada fase itu
-function vbMatrix(items) {
-  const its = items.filter((x) => x.fase); if (!its.length) return '';
-  const rows = [...FASE]; its.forEach((x) => [x.fase, x.fase2].forEach((f) => { if (f && !rows.includes(f)) rows.push(f); }));
+function vbModel(items) {
+  const its = items.filter((x) => x.fase), rows = [...FASE]; its.forEach((x) => [x.fase, x.fase2].forEach((f) => { if (f && !rows.includes(f)) rows.push(f); }));
   const covers = (x, r) => {
     if (!x.fase2 || x.fase2 === x.fase) return r === x.fase;
     const a = FASE.indexOf(x.fase), b = FASE.indexOf(x.fase2), ri = FASE.indexOf(r);
     return a >= 0 && b >= 0 ? ri >= Math.min(a, b) && ri <= Math.max(a, b) : r === x.fase || r === x.fase2;
   };
-  return `<div class="vbm"><div class="gh" style="margin-top:14px">Ringkasan vitamin per fase</div><div class="vbw"><table><thead><tr><th></th>${its.map((x) => `<th>${esc(x.vit)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr><th>${esc(r)}</th>${its.map((x) => `<td>${covers(x, r) ? '<span class="ck">✓</span>' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  return { its, rows, covers };
+}
+function vbMatrix(items) {
+  const { its, rows, covers } = vbModel(items); if (!its.length) return '';
+  return `<div class="vbm"><div class="gh" style="margin-top:14px">Ringkasan vitamin per fase</div><div class="vbw"><table><thead><tr><th></th>${its.map((x) => `<th>${esc(x.vit)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr><th>${esc(r)}</th>${its.map((x) => `<td>${covers(x, r) ? '<span class="ck">✓</span>' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="btns" style="margin-top:8px"><button class="b" data-act="vbi" data-ch="${esc(its[0].ch)}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg>Simpan sebagai gambar</button></div></div>`;
+}
+// Gambar PNG tabel vitamin (digambar langsung di canvas)
+function vbImage(chId) {
+  const { its, rows, covers } = vbModel(L.vb.filter((x) => x.ch === chId)); if (!its.length) return;
+  const K = 2, pad = 28, lw = 150, cw = 150, rh = 54, ctx0 = document.createElement('canvas').getContext('2d'), FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  const wrap = (c, t, w) => { const out = []; let ln = ''; for (const wd of String(t).split(/\s+/)) { const tt = ln ? ln + ' ' + wd : wd; if (c.measureText(tt).width > w && ln) { out.push(ln); ln = wd; } else ln = tt; } if (ln) out.push(ln); return out; };
+  ctx0.font = `bold 15px ${FONT}`;
+  const heads = its.map((x) => wrap(ctx0, x.vit, cw - 16).slice(0, 4)), hh = Math.max(...heads.map((h) => h.length)) * 20 + 22, titleH = 74;
+  const W = pad * 2 + lw + its.length * cw, H = pad * 2 + titleH + hh + rows.length * rh + 22;
+  const cv = document.createElement('canvas'); cv.width = W * K; cv.height = H * K;
+  const c = cv.getContext('2d'); c.scale(K, K);
+  c.fillStyle = '#EAF3FC'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#1D3557'; c.font = `bold 22px ${FONT}`; c.textBaseline = 'alphabetic'; c.fillText('Vitamin kehamilan', pad, pad + 24);
+  c.font = `15px ${FONT}`; c.fillStyle = '#5F7C95'; c.fillText(chName(chId), pad, pad + 48);
+  const x0 = pad, y0 = pad + titleH, tw = lw + its.length * cw;
+  c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x0, y0, tw, hh + rows.length * rh, 14); c.fill();
+  c.save(); c.beginPath(); c.roundRect(x0, y0, tw, hh + rows.length * rh, 14); c.clip();
+  c.fillStyle = '#D8E9F8'; c.fillRect(x0, y0, tw, hh); c.fillRect(x0, y0, lw, hh + rows.length * rh);
+  c.strokeStyle = '#CFE2F3'; c.lineWidth = 1.5;
+  rows.forEach((_, i) => { const y = y0 + hh + i * rh; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + tw, y); c.stroke(); });
+  for (let i = 0; i <= its.length; i++) { const x = x0 + lw + i * cw; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0 + hh + rows.length * rh); c.stroke(); }
+  c.fillStyle = '#1D3557'; c.font = `bold 15px ${FONT}`; c.textAlign = 'center';
+  its.forEach((_, i) => heads[i].forEach((t, j) => c.fillText(t, x0 + lw + i * cw + cw / 2, y0 + 28 + j * 20)));
+  c.textAlign = 'left'; c.font = `bold 15px ${FONT}`;
+  rows.forEach((r, i) => c.fillText(r, x0 + 14, y0 + hh + i * rh + rh / 2 + 5));
+  rows.forEach((r, i) => its.forEach((x, j) => {
+    if (!covers(x, r)) return;
+    const cx = x0 + lw + j * cw + cw / 2, cy = y0 + hh + i * rh + rh / 2;
+    c.fillStyle = '#4FAE6E'; c.beginPath(); c.arc(cx, cy, 14, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(cx - 6, cy); c.lineTo(cx - 1.5, cy + 5); c.lineTo(cx + 7, cy - 5); c.stroke();
+  }));
+  c.restore();
+  c.fillStyle = '#5F7C95'; c.font = `12px ${FONT}`; c.textAlign = 'left'; c.fillText('Dibuat dengan SamudraTumbuh', pad, H - pad + 6);
+  cv.toBlob((b) => { if (b) dl(`vitamin-kehamilan-${safeN(chName(chId)) || 'anak'}.png`, 'image/png', b); else toast('Gambar gagal dibuat'); }, 'image/png');
 }
 const faseTx = (x) => (x.fase2 && x.fase2 !== x.fase ? (x.fase || '…') + ' – ' + x.fase2 : x.fase);
 const TRI = ['', 'Sebelum hamil', 'Trimester 1', 'Trimester 2', 'Trimester 3', 'Lainnya'];
@@ -782,7 +819,7 @@ async function openBook(id) {
   if (!/pdf|image/.test(f.type || '')) a.download = b.fn || 'buku'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
 }
 $('lTabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { ltab = b.dataset.t; renderL(); } };
-$('lBody').onclick = (e) => { const b = e.target.closest('[data-act]'); if (!b) return; ({ la: () => formL(ltab), le: () => formL(ltab, b.dataset.id), bo: () => openBook(b.dataset.id) })[b.dataset.act](); };
+$('lBody').onclick = (e) => { const b = e.target.closest('[data-act]'); if (!b) return; ({ la: () => formL(ltab), le: () => formL(ltab, b.dataset.id), bo: () => openBook(b.dataset.id), vbi: () => vbImage(b.dataset.ch) })[b.dataset.act](); };
 $('btnLib').onclick = () => { renderL(); show('ovL'); };
 $('lClose').onclick = () => hide('ovL');
 

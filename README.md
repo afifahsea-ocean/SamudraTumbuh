@@ -62,6 +62,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.9.4: tabel vitamin kehamilan bisa disimpan sebagai gambar PNG.
 - 1.9.3: Pustaka → Vitamin kehamilan: tabel ringkas otomatis (vitamin x fase kehamilan) dengan centang, per anak.
 - 1.9.2: vitamin kehamilan punya rentang trimester (dari - sampai).
 - 1.9.1: vaksin bisa diberi foto/PDF (banyak file); ikut backup dan ZIP (folder "6 Vaksin").
