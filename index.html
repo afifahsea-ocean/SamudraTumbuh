@@ -42,7 +42,8 @@ main{max-width:980px;margin:0 auto;padding:14px}
 .chead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 #cTabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
 .chip{flex:none;border:2px solid var(--line);background:#fff;color:var(--ink);padding:6px 14px;border-radius:99px;font-size:14px}
-.srch{display:flex;gap:8px;margin:0 0 10px}.srch input{flex:1;min-width:0}.srch select{width:auto;max-width:42%}mark{background:#ffe9a8;color:inherit;border-radius:3px;padding:0 2px}
+.srch{display:flex;gap:8px;margin:0 0 10px}.srch input{flex:1;min-width:0}.srch select{width:auto;max-width:42%}.item .mst{display:block;font-family:Georgia,'Times New Roman',serif;font-size:18px;color:var(--sea)}.item .mlab{display:block;font-weight:700;color:#2e8b57;margin:10px 0 2px}.item .ln{display:flex;gap:6px;margin:2px 0}.item .ln .no{flex:none;min-width:1.7em}.item .ln .tx{flex:1;min-width:0;overflow-wrap:anywhere}.item .ln1{display:block;margin:2px 0}
+mark{background:#ffe9a8;color:inherit;border-radius:3px;padding:0 2px}
 .chip.on{background:var(--sea);border-color:var(--sea);color:#fff}
 .kvs{background:#fff;border-radius:16px;padding:4px 14px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -196,6 +197,8 @@ const msStim = (m) => m.stim || '';
 const msDev = (m) => (m.dev != null ? m.dev : [m.title, m.note].filter(Boolean).join(' — '));
 const msText = (m) => [msStim(m) && 'Stimulasi: ' + msStim(m), msDev(m) && 'Perkembangan: ' + msDev(m)].filter(Boolean).join('. ');
 const msJudul = (c, m) => 'Perkembangan Usia ' + msAge(c.born, m.date, m.end).replace(' bln – ', ' – ').replace(/ bln/g, ' Bulan');
+// Daftar bernomor/berpoin dengan baris lanjutan rata di bawah teks (seperti Word)
+const fmtList = (t) => String(t).split(/\r?\n/).map((l) => { const m = l.match(/^\s*(\d+[.)]|[-•*])\s+(.*)$/); return m ? `<span class="ln"><span class="no">${esc(m[1])}</span><span class="tx">${esc(m[2])}</span></span>` : (l.trim() ? `<span class="ln1">${esc(l.trim())}</span>` : ''); }).join('');
 const msDate = (m) => (m.end && m.end !== m.date ? fd(m.date) + ' – ' + fd(m.end) : fd(m.date));
 const mAge = (b, at) => (D(at) - D(b)) / 864e5 / 30.4375;
 const addD = (b, n) => { const d = D(b); d.setDate(d.getDate() + n); return iso(d); };
@@ -472,7 +475,7 @@ const VIEWS = {
   },
   ms(c) {
     const l = [...c.ms].sort((a, b) => b.date.localeCompare(a.date));
-    return `<button class="b add" data-act="addms">＋ Catat perkembangan</button>` + (l.length ? l.map((m) => `<button class="item" data-act="ms" data-id="${m.id}"><b>${msJudul(c, m)}</b><span>${msDate(m)}</span>${msStim(m) ? `<p style="white-space:pre-wrap"><b>Stimulasi:</b> ${esc(msStim(m))}</p>` : ''}${msDev(m) ? `<p style="white-space:pre-wrap"><b>Perkembangan:</b> ${esc(msDev(m))}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan. Tulis hal-hal baru yang bisa dilakukan si kecil, misalnya tengkurap, duduk, atau kata pertama.</p>');
+    return `<button class="b add" data-act="addms">＋ Catat perkembangan</button>` + (l.length ? l.map((m) => `<button class="item" data-act="ms" data-id="${m.id}"><b class="mst">${msJudul(c, m)}</b><span>${msDate(m)}</span>${msStim(m) ? `<span class="mlab">Stimulasi</span>${fmtList(msStim(m))}` : ''}${msDev(m) ? `<span class="mlab">Perkembangan</span>${fmtList(msDev(m))}` : ''}</button>`).join('') : '<p class="note">Belum ada catatan. Tulis hal-hal baru yang bisa dilakukan si kecil, misalnya tengkurap, duduk, atau kata pertama.</p>');
   },
   gr(c) {
     const l = [...c.gr].sort((a, b) => b.date.localeCompare(a.date));

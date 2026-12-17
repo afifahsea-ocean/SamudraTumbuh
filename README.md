@@ -62,6 +62,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.7.3: judul Perkembangan berwarna biru dengan font berbeda; daftar bernomor di Stimulasi/Perkembangan rata dengan baris lanjutan menjorok seperti Word.
 - 1.7.2: judul catatan Perkembangan berupa "Perkembangan Usia x Bulan" (tanggal di baris kecil di bawahnya).
 - 1.7.1: hasil pencarian Perkembangan menampilkan "Perkembangan usia xx bln".
 - 1.7.0: Perkembangan punya kolom Stimulasi dan Perkembangan (dari-sampai tanggal, usia otomatis); kotak pencarian di data anak (semua fitur atau per fitur).
