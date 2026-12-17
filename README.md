@@ -62,6 +62,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.8.2: daftar Vaksin dikelompokkan menurut usia saat diberikan (otomatis dari tanggal); keterangan di bawah vaksin hanya waktu pemberian ideal.
 - 1.8.1: Vaksin: usia saat diberikan dihitung otomatis dari tanggal lahir, plus usia ideal dan selisihnya dari jadwal.
 - 1.8.0: ⚙️ → Semua foto & PDF (ZIP): semua file yang diunggah diunduh dalam satu ZIP, dipisah per anak dan per fitur (Profil, Kehamilan, Data Lahir, Tumbuh, Foto) plus file buku Pustaka di perangkat itu.
 - 1.7.3: judul Perkembangan berwarna biru dengan font berbeda; daftar bernomor di Stimulasi/Perkembangan rata dengan baris lanjutan menjorok seperti Word.

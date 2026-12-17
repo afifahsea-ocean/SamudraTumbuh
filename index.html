@@ -493,15 +493,18 @@ const VIEWS = {
       + '<p class="note">Bandingkan dengan grafik KMS atau tanyakan ke posyandu/dokter anak untuk menilai pertumbuhan.</p>';
   },
   vx(c) {
-    const [d, t] = vp(c), cv = sum(c.vax), gl = (m) => (m == null ? 'Lainnya' : m === 0 ? 'Lahir' : m < 24 ? m + ' bulan' : m / 12 + ' tahun'), gs = {};
-    [...c.vax].sort((a, b) => (a.m ?? 999) - (b.m ?? 999)).forEach((x) => (gs[gl(x.m)] ||= []).push(x));
+    const [d, t] = vp(c), cv = sum(c.vax), gs = {};
+    // Judul kelompok: usia saat vaksin diberikan (otomatis dari tanggal pemberian); yang belum diberikan memakai usia jadwal
+    const kOf = (x) => (x.date ? Math.max(0, ageMo(c.born, x.date) ?? 0) : x.m);
+    const gl = (k) => (k == null ? 'Lainnya' : k === 0 ? 'Lahir (0 bulan)' : k < 24 ? k + ' bulan' : Math.floor(k / 12) + ' tahun' + (k % 12 ? ' ' + (k % 12) + ' bulan' : ''));
+    [...c.vax].sort((a, b) => (kOf(a) ?? 999) - (kOf(b) ?? 999)).forEach((x) => (gs[gl(kOf(x))] ||= []).push(x));
     const st = (x) => {
       if (x.date) return `<em class="ok">✓ Sudah ${fd(x.date)}</em>`; if (x.m == null) return '';
       const due = addM(c.born, x.m), df = (D(due) - D(today())) / 864e5;
       return `<em class="${df < 0 ? 'late' : df <= 30 ? 'soon' : ''}">${df < 0 ? 'Terlewat • ' : df <= 30 ? 'Segera • ' : 'Jadwal • '}${fd(due)}</em>`;
     };
     const det = (x) => [x.dr, x.pl, x.cost && rp(x.cost)].filter(Boolean).join(' • ');
-    const ua = (x) => (x.date ? `<span>${esc(vxInfo(c, x.date, x.m).filter((t, i, a) => i < a.length && !/^Vaksin ini/.test(t)).join(' • '))}</span>` : '');
+    const ua = (x) => (x.date && x.m != null ? `<span>Waktu pemberian ideal: ${mLbl(x.m)} (sekitar ${fd(addM(c.born, x.m))})</span>` : '');
     return `<b>Vaksin dasar: ${d} dari ${t} selesai</b><div class="bar"><i style="width:${t ? (d / t) * 100 : 0}%"></i></div>${cv ? `<p class="note" style="margin:0 0 10px">Total biaya vaksin: <b>${rp(cv)}</b></p>` : ''}<button class="b add" data-act="addvx">＋ Vaksin lain</button>`
       + Object.entries(gs).map(([k, a]) => `<div class="gh">${k}</div>` + a.map((x) => `<button class="item" data-act="vx" data-id="${x.id}"><b>${esc(x.name)}</b>${x.k ? '<small>Anjuran IDAI</small>' : ''}${st(x)}${ua(x)}${det(x) ? `<span>${esc(det(x))}</span>` : ''}${x.note ? `<span>${esc(x.note)}</span>` : ''}</button>`).join('')).join('')
       + '<p class="note">Ketuk vaksin untuk mengubah nama dan jadwal, atau mengisi tanggal, dokter, tempat, dan biaya. Jadwal mengikuti program Kemenkes dan anjuran IDAI; ikuti saran dokter atau bidan untuk jadwal anakmu.</p>';
