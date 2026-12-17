@@ -62,6 +62,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.9.2: vitamin kehamilan punya rentang trimester (dari - sampai).
 - 1.9.1: vaksin bisa diberi foto/PDF (banyak file); ikut backup dan ZIP (folder "6 Vaksin").
 - 1.9.0: foto dan PDF digabung dalam satu kolom "Foto / PDF" yang bisa diisi lebih dari satu file (kontrol kehamilan, data lahir, Tumbuh, Foto). Data lama otomatis terbaca dan tidak dihapus.
 - 1.8.4: waktu pemberian ideal tampil di setiap vaksin yang punya jadwal, sudah diberikan maupun belum.
