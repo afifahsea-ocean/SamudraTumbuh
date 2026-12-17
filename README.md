@@ -62,6 +62,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.8.0: ⚙️ → Semua foto & PDF (ZIP): semua file yang diunggah diunduh dalam satu ZIP, dipisah per anak dan per fitur (Profil, Kehamilan, Data Lahir, Tumbuh, Foto) plus file buku Pustaka di perangkat itu.
 - 1.7.3: judul Perkembangan berwarna biru dengan font berbeda; daftar bernomor di Stimulasi/Perkembangan rata dengan baris lanjutan menjorok seperti Word.
 - 1.7.2: judul catatan Perkembangan berupa "Perkembangan Usia x Bulan" (tanggal di baris kecil di bawahnya).
 - 1.7.1: hasil pencarian Perkembangan menampilkan "Perkembangan usia xx bln".

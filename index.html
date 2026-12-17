@@ -136,6 +136,7 @@ a.b{display:inline-block;text-decoration:none}.item em.now{color:var(--leaf);fon
   </div>
   <h4>Unduh semua data</h4>
   <div class="duo"><button class="b" id="bXls"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 11h6v6H9zM9 14h6M12 11v6"/></svg>Excel</button><button class="b" id="bDoc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 11l1 6 2-4 2 4 1-6"/></svg>Word</button></div>
+  <button class="b w" id="bZip" style="margin-top:8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v10H4zM12 11v5M9.5 13.5L12 16l2.5-2.5"/></svg>Semua foto &amp; PDF (ZIP, per folder)</button><p class="note" style="margin:6px 0 0">File dipisah per anak dan per fitur, untuk cadangan manual.</p>
   <h4>File cadangan (tanpa Google)</h4>
   <div class="duo"><button class="b" id="bExport"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21H6V3h8l4 4v5M11 17h10M18 14l3 3-3 3"/></svg>Ekspor</button><button class="b" id="bImport"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21h6V7l-4-4H6v9M3 17h10M10 14l3 3-3 3"/></svg>Impor</button></div>
   <button class="b w d" id="bOut" style="display:none">Keluar dari akun Google</button>
@@ -741,6 +742,56 @@ $('bBackup').onclick = () => { hide('ovSet'); backup(); };
 $('bRestore').onclick = () => { hide('ovSet'); restore(); };
 function dl(name, mime, body) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: mime })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 const stamp = () => today();
+
+/* ---------- Unduh semua foto & PDF (ZIP per folder) ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (u) => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], cen = [], d = new Date();
+  const tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, nm.length, true);
+    const e = new DataView(new ArrayBuffer(46)); e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x0800, true); e.setUint16(12, tm, true); e.setUint16(14, dt, true); e.setUint32(16, crc, true); e.setUint32(20, sz, true); e.setUint32(24, sz, true); e.setUint16(28, nm.length, true); e.setUint32(42, off, true);
+    parts.push(h.buffer, nm, f.data); cen.push(e.buffer, nm); off += 30 + nm.length + sz;
+  }
+  const cs = cen.reduce((a, x) => a + x.byteLength, 0), z = new DataView(new ArrayBuffer(22));
+  z.setUint32(0, 0x06054b50, true); z.setUint16(8, files.length, true); z.setUint16(10, files.length, true); z.setUint32(12, cs, true); z.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, z.buffer], { type: 'application/zip' });
+}
+const dataBytes = (u) => { const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(u || ''); if (!m) return null; const bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return { mime: m[1], bytes: a }; };
+const EXT = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+const safeN = (t) => String(t || '').replace(/[\\/:*?"<>|\r\n]+/g, '-').trim().slice(0, 60);
+$('bZip').onclick = async () => {
+  try {
+    toast('Menyiapkan file...', 3000);
+    const files = [], used = new Set();
+    const put = (folder, base, src) => {
+      const o = dataBytes(src); if (!o) return;
+      let n = `${folder}/${safeN(base) || 'file'}`, k = 2; const ext = EXT[o.mime] || 'bin', full = (x) => `${x}.${ext}`;
+      while (used.has(full(n))) n = `${folder}/${safeN(base) || 'file'}-${k++}`;
+      used.add(full(n)); files.push({ name: full(n), data: o.bytes });
+    };
+    for (const c of R) {
+      const root = safeN(c.name) || 'Anak';
+      put(`${root}/1 Profil`, 'foto-profil', c.photo);
+      [...c.pg.ctl].sort(byDate).forEach((x, i) => { const b = `kontrol-${i + 1}-${x.date || ''}`; put(`${root}/2 Kehamilan/USG`, b, x.usg); put(`${root}/2 Kehamilan/Dokumen`, b, x.doc); });
+      put(`${root}/3 Data Lahir`, 'foto-lahir', c.bphoto);
+      [...c.gr].sort(byDate).forEach((g) => put(`${root}/4 Tumbuh`, `${g.date || ''} ${g.w ? g.w + 'kg' : ''} ${g.h ? g.h + 'cm' : ''}`, g.photo));
+      [...c.ph].sort(byDate).forEach((p) => put(`${root}/5 Foto`, `${p.date || ''} ${p.cap || ''}`, p.data));
+    }
+    for (const b of ((typeof L !== 'undefined' && L.bk) || [])) {
+      const f = await fileGet(b.id); if (!f) continue;
+      const base = safeN(b.fn || b.ti) || 'buku', nm = `Pustaka/Bacaan/${base}`; let n = nm, k = 2;
+      while (used.has(n)) n = `Pustaka/Bacaan/${k++}-${base}`;
+      used.add(n); files.push({ name: n, data: new Uint8Array(await f.blob.arrayBuffer()) });
+    }
+    if (!files.length) { toast('Belum ada foto atau PDF yang diunggah', 3500); return; }
+    dl(`samudratumbuh-file-${stamp()}.zip`, 'application/zip', makeZip(files));
+    toast(`${files.length} file diunduh`, 3500);
+  } catch (err) { toast('Gagal menyiapkan ZIP: ' + (err && err.message ? err.message : err), 5000); }
+};
 $('bExport').onclick = () => dl(BACKUP_FILENAME, 'application/json', payload());
 $('bImport').onclick = () => $('impFile').click();
 $('impFile').onchange = async (e) => {
