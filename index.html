@@ -532,7 +532,7 @@ const VIEWS = {
     const det = (x) => [x.dr, x.pl, x.cost && rp(x.cost)].filter(Boolean).join(' • ');
     const ua = (x) => (x.m != null ? `<span>Waktu pemberian ideal: ${mLbl(x.m)} (sekitar ${fd(addM(c.born, x.m))})</span>` : '');
     return `<b>Vaksin dasar: ${d} dari ${t} selesai</b><div class="bar"><i style="width:${t ? (d / t) * 100 : 0}%"></i></div>${cv ? `<p class="note" style="margin:0 0 10px">Total biaya vaksin: <b>${rp(cv)}</b></p>` : ''}<button class="b add" data-act="addvx">＋ Vaksin lain</button>`
-      + Object.entries(gs).map(([k, a]) => `<div class="gh">${k}</div>` + a.map((x) => `<button class="item" data-act="vx" data-id="${x.id}"><b>${esc(x.name)}</b>${x.k ? '<small>Anjuran IDAI</small>' : ''}${st(x)}${ua(x)}${det(x) ? `<span>${esc(det(x))}</span>` : ''}${x.note ? `<span>${esc(x.note)}</span>` : ''}</button>`).join('')).join('')
+      + Object.entries(gs).map(([k, a]) => `<div class="gh">${k}</div>` + a.map((x) => `<button class="item" data-act="vx" data-id="${x.id}">${thumbs(fl(x, 'files'))}<b>${esc(x.name)}</b>${x.k ? '<small>Anjuran IDAI</small>' : ''}${st(x)}${ua(x)}${det(x) ? `<span>${esc(det(x))}</span>` : ''}${x.note ? `<span>${esc(x.note)}</span>` : ''}</button>`).join('')).join('')
       + '<p class="note">Ketuk vaksin untuk mengubah nama dan jadwal, atau mengisi tanggal, dokter, tempat, dan biaya. Jadwal mengikuti program Kemenkes dan anjuran IDAI; ikuti saran dokter atau bidan untuk jadwal anakmu.</p>';
   },
   vs(c) {
@@ -649,15 +649,16 @@ function vxInfo(c, date, m) {
 }
 function formVx(c, id) {
   const x = c.vax.find((y) => y.id === id) || { custom: 1, date: today() };
+  mF = { files: fl(x, 'files') };
   openM(id ? 'Vaksin' : 'Vaksin lain', `<label>Nama vaksin (bisa diubah, mis. untuk vaksin gabungan)</label><input id="fT" maxlength="80" value="${esc(x.name)}">`
     + `<label>Tanggal diberikan (kosongkan jika belum)</label><input id="fD" type="date" value="${x.date || ''}">
     <p class="note" id="vxAge" style="margin:6px 0 0"></p>
     <label>Dokter / tenaga kesehatan</label><input id="fDr" value="${esc(x.dr)}">
     <label>Tempat</label><input id="fPl" value="${esc(x.pl)}" placeholder="RS / klinik / puskesmas / posyandu">
     <label>Biaya (Rp)</label><input id="fCost" type="text" data-rp inputmode="numeric" autocomplete="off" value="${ribuan(x.cost)}">
-    <label>Catatan (nomor batch, reaksi)</label><textarea id="fN" style="min-height:60px">${esc(x.note)}</textarea>`, async () => {
+    <label>Catatan (nomor batch, reaksi)</label><textarea id="fN" style="min-height:60px">${esc(x.note)}</textarea>${filesField('files', 'Foto / PDF: kartu vaksin, sertifikat, dll. (opsional, boleh lebih dari satu)')}`, async () => {
     if (!v('fT')) { toast('Nama vaksin wajib diisi'); return false; }
-    const f = { name: v('fT'), date: $('fD').value, dr: v('fDr'), pl: v('fPl'), cost: v('fCost'), note: v('fN') };
+    const f = { name: v('fT'), date: $('fD').value, dr: v('fDr'), pl: v('fPl'), cost: v('fCost'), note: v('fN'), files: mF.files.slice() };
     if (id) Object.assign(x, f); else c.vax.push({ ...f, id: uid(), m: null, k: 0, custom: 1 });
     await commit(c, 'Tersimpan');
   }, id && (async () => { c.vax = c.vax.filter((y) => y.id !== id); await commit(c); }));
@@ -821,6 +822,7 @@ $('bZip').onclick = async () => {
       [...c.pg.ctl].sort(byDate).forEach((x, i) => fl(x, 'files', 'usg', 'doc').forEach((f, j) => put(`${root}/2 Kehamilan`, `kontrol-${i + 1}-${x.date || ''}-${j + 1}`, f)));
       fl(c, 'bfiles', 'bphoto').forEach((f, j) => put(`${root}/3 Data Lahir`, 'foto-lahir-' + (j + 1), f));
       [...c.gr].sort(byDate).forEach((g) => fl(g, 'files', 'photo').forEach((f, j) => put(`${root}/4 Tumbuh`, `${g.date || ''} ${g.w ? g.w + 'kg' : ''} ${g.h ? g.h + 'cm' : ''} ${j + 1}`, f)));
+      c.vax.filter((x) => x.date || fl(x, 'files').length).sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach((x) => fl(x, 'files').forEach((f, j) => put(`${root}/6 Vaksin`, `${x.date || ''} ${x.name || ''} ${j + 1}`, f)));
       [...c.ph].sort(byDate).forEach((p) => fl(p, 'files', 'data').forEach((f, j) => put(`${root}/5 Foto`, `${p.date || ''} ${p.cap || ''} ${j + 1}`, f)));
     }
     for (const b of ((typeof L !== 'undefined' && L.bk) || [])) {
