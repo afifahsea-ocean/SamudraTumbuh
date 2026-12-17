@@ -437,7 +437,7 @@ function searchView(c, q, scope) {
   add('pg', c.pg, 'edp', '', 'Kehamilan: HPHT & catatan');
   [...c.pg.ctl].sort(byDate).forEach((x, i) => add('pg', x, 'kc', x.id, 'Kontrol ke-' + (i + 1) + (x.date ? ' • ' + fd(x.date) : '')));
   c.gr.forEach((x) => add('gr', x, 'gr', x.id, 'Tumbuh' + (x.date ? ' • ' + fd(x.date) : '')));
-  c.ms.forEach((x) => add('ms', { ...x, t: msText(x) }, 'ms', x.id, 'Perkembangan • ' + msDate(x)));
+  c.ms.forEach((x) => add('ms', { ...x, t: msText(x) }, 'ms', x.id, 'Perkembangan usia ' + msAge(c.born, x.date, x.end)));
   c.vax.forEach((x) => add('vx', x, 'vx', x.id, 'Vaksin: ' + x.name));
   c.vs.forEach((x) => add('vs', x, 'vs', x.id, 'Kunjungan' + (x.date ? ' • ' + fd(x.date) : '')));
   c.ph.forEach((x) => add('ph', x, 'ph', x.id, 'Foto' + (x.date ? ' • ' + fd(x.date) : '')));
