@@ -324,7 +324,7 @@ const nextVax = (c) => c.vax.filter((v) => !v.date && v.m != null).sort((a, b) =
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = 'none'), ms); }
 async function load() { R = (await dbAll()).sort((a, b) => a.created - b.created); R.forEach((c) => { c.vs = c.vs || []; c.pg = c.pg || { hpht: '', note: '', ctl: [] }; c.pg.ctl = c.pg.ctl || []; }); renderList(); if (cur) { if (getC()) renderC(); else { cur = null; hide('ovC'); } } }
 function renderList() {
-  $('grid').innerHTML = R.length ? R.map((c) => { const [d, t] = vp(c); return `<button class="card" data-id="${c.id}">${avatar(c)}<div class="t"><b>${esc(c.name)}</b><span>${age(c.born)}${c.bw ? ' • lahir ' + esc(c.bw) + ' g' : ''}</span><span>Vaksin dasar ${d}/${t}</span></div></button>`; }).join('')
+  $('grid').innerHTML = R.length ? R.map((c) => { const [d, t] = vp(c); return `<button class="card" data-id="${c.id}">${avatar(c)}<div class="t"><b>${esc(c.name)}</b><span>${age(c.born)}${c.bw ? ' • lahir ' + bwKg(c.bw) : ''}</span><span>Vaksin dasar ${d}/${t}</span></div></button>`; }).join('')
     : `<div class="empty">${avatar({})}Belum ada data anak.<br>Ketuk “Anak baru” untuk mulai mencatat.</div>`;
 }
 $('grid').onclick = (e) => { const b = e.target.closest('.card'); if (b) { cur = b.dataset.id; tab = 'ring'; renderC(); show('ovC'); } };
@@ -485,7 +485,7 @@ $('cTabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { t
 const VIEWS = {
   ring(c) {
     const g = lastGr(c), nx = nextVax(c), [d, t] = vp(c), cv = sum(c.vax), cs = sum(c.vs), ck = sum(c.pg.ctl), tot = (+c.cost || 0) + cv + cs + ck, w = weton(c.born);
-    return `<div class="kvs">${kv('Hari & tanggal lahir', w.hari + ', ' + fd(c.born) + (c.time ? ', pukul ' + c.time : ''))}${kv('Weton', w.hari + ' ' + w.pas)}${kv('Usia sekarang', age(c.born))}${kv('Jenis kelamin', SEX[c.sex])}${kv('Arti nama', c.nm)}${kv('Berat lahir', c.bw && c.bw + ' g')}${kv('Panjang lahir', c.bl && c.bl + ' cm')}${kv('Perkiraan lahir (HPL)', c.pg.hpht && fd(addD(c.pg.hpht, 280)))}</div>`
+    return `<div class="kvs">${kv('Hari & tanggal lahir', w.hari + ', ' + fd(c.born) + (c.time ? ', pukul ' + c.time : ''))}${kv('Weton', w.hari + ' ' + w.pas)}${kv('Usia sekarang', age(c.born))}${kv('Jenis kelamin', SEX[c.sex])}${kv('Arti nama', c.nm)}${kv('Berat lahir', c.bw && bwKg(c.bw))}${kv('Panjang lahir', c.bl && c.bl + ' cm')}${kv('Perkiraan lahir (HPL)', c.pg.hpht && fd(addD(c.pg.hpht, 280)))}</div>`
       + `<h3>Saat ini</h3><div class="kvs">${g ? kv('Tumbuh terakhir (' + fd(g.date) + ')', [g.w && g.w + ' kg', g.h && g.h + ' cm'].filter(Boolean).join(' • ')) : ''}${kv('Vaksin dasar', `${d} dari ${t} selesai`)}${nx ? kv('Vaksin berikutnya', `${nx.name}, ${fd(addM(c.born, nx.m))}`) : ''}${kv('Kontrol kehamilan', c.pg.ctl.length + ' kali')}${kv('Catatan perkembangan', c.ms.length + ' catatan')}${kv('Kunjungan dokter', c.vs.length + ' kunjungan')}${kv('Foto', c.ph.length + ' foto')}</div>`
       + `<h3>Total biaya</h3><div class="kvs">${kv('Kehamilan', rp(ck))}${kv('Lahir', rp(+c.cost || 0))}${kv('Vaksin', rp(cv))}${kv('Kunjungan dokter', rp(cs))}${kv('Total keseluruhan', rp(tot))}</div>`
       + (c.note ? `<h3>Catatan</h3><p style="margin:0;white-space:pre-wrap">${esc(c.note)}</p>` : '')
@@ -499,7 +499,7 @@ const VIEWS = {
   },
   lh(c) {
     const w = weton(c.born);
-    return `<div class="kvs">${kv('Hari lahir', w.hari + ', ' + fdl(c.born))}${kv('Weton Jawa', `${w.hari} ${w.pas} (neptu ${w.neptu})`)}${kv('Jam lahir', c.time)}${kv('Nama', c.name)}${kv('Arti nama', c.nm)}${kv('Berat lahir', c.bw && c.bw + ' g')}${kv('Panjang lahir', c.bl && c.bl + ' cm')}${kv('Lingkar kepala', c.hc && c.hc + ' cm')}${kv('Lingkar dada', c.cc && c.cc + ' cm')}${kv('Usia kehamilan', c.ga && c.ga + ' minggu')}${kv('Tempat lahir', c.place)}${kv('Kota/kabupaten', c.city)}${kv('Penolong persalinan', c.dr)}${kv('Jenis persalinan', c.type)}${kv('Biaya persalinan', rp(c.cost))}${kv('Penanggung biaya', c.pay)}</div>`
+    return `<div class="kvs">${kv('Hari lahir', w.hari + ', ' + fdl(c.born))}${kv('Weton Jawa', `${w.hari} ${w.pas} (neptu ${w.neptu})`)}${kv('Jam lahir', c.time)}${kv('Nama', c.name)}${kv('Arti nama', c.nm)}${kv('Berat lahir', c.bw && bwKg(c.bw))}${kv('Panjang lahir', c.bl && c.bl + ' cm')}${kv('Lingkar kepala', c.hc && c.hc + ' cm')}${kv('Lingkar dada', c.cc && c.cc + ' cm')}${kv('Usia kehamilan', c.ga && c.ga + ' minggu')}${kv('Tempat lahir', c.place)}${kv('Kota/kabupaten', c.city)}${kv('Penolong persalinan', c.dr)}${kv('Jenis persalinan', c.type)}${kv('Biaya persalinan', rp(c.cost))}${kv('Penanggung biaya', c.pay)}</div>`
       + (c.feat ? `<h3>Ciri-ciri khusus</h3><p style="margin:0;white-space:pre-wrap">${esc(c.feat)}</p>` : '') + (c.bnote ? `<h3>Catatan persalinan</h3><p style="margin:0;white-space:pre-wrap">${esc(c.bnote)}</p>` : '') + (c.bmore ? `<h3>Keterangan lainnya</h3><p style="margin:0;white-space:pre-wrap">${esc(c.bmore)}</p>` : '')
       + (fl(c, 'bfiles', 'bphoto').length ? `<h3>Foto / dokumen saat lahir</h3>${fl(c, 'bfiles', 'bphoto').map(preview).join('')}` : '') + `<div class="btns"><button class="b p" data-act="edb">Isi / ubah data lahir</button></div>`;
   },
@@ -518,7 +518,7 @@ const VIEWS = {
     }
     return `<button class="b add" data-act="addgr">＋ Catat tumbuh</button>${chart}`
       + l.map((g) => `<button class="item" data-act="gr" data-id="${g.id}">${thumbs(fl(g, 'files', 'photo'))}<b>${[g.w && g.w + ' kg', g.h && g.h + ' cm', g.hc && 'LK ' + g.hc + ' cm'].filter(Boolean).join(' • ')}</b><span>${fd(g.date)} • usia ${age(c.born, g.date)}</span></button>`).join('')
-      + (c.bw || c.bl || c.hc || c.cc ? `<div class="item"><b>Saat lahir: ${[c.bw && c.bw + ' g', c.bl && c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm', c.cc && 'LD ' + c.cc + ' cm'].filter(Boolean).join(' • ')}</b><span>${fd(c.born)}</span></div>` : '')
+      + (c.bw || c.bl || c.hc || c.cc ? `<div class="item"><b>Saat lahir: ${[c.bw && bwKg(c.bw), c.bl && c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm', c.cc && 'LD ' + c.cc + ' cm'].filter(Boolean).join(' • ')}</b><span>${fd(c.born)}</span></div>` : '')
       + '<p class="note">Bandingkan dengan grafik KMS atau tanyakan ke posyandu/dokter anak untuk menilai pertumbuhan.</p>';
   },
   vx(c) {
@@ -577,7 +577,7 @@ function formBirth(c) {
     <div class="row"><div><label>Jam lahir</label><input id="fTm" type="time" value="${c.time || ''}"></div>
     <div><label>Usia kehamilan (minggu)</label><input id="fG" type="number" min="0" inputmode="numeric" value="${esc(c.ga)}"></div></div>
     <label>Arti nama</label><textarea id="fNm" style="min-height:60px">${esc(c.nm)}</textarea>
-    <div class="row"><div><label>Berat lahir (gram)</label><input id="fW" data-kg type="number" min="0" inputmode="numeric" value="${esc(c.bw)}"><p class="note" id="kg_fW" style="margin:4px 0 0">${kgTx(c.bw)}</p></div>
+    <div class="row"><div><label>Berat lahir (kg)</label><input id="fW" type="number" min="0" step="0.001" inputmode="decimal" placeholder="Contoh: 3,2" value="${+c.bw > 0 ? +(+c.bw / 1000).toFixed(3) : ''}"></div>
     <div><label>Panjang lahir (cm)</label><input id="fL" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.bl)}"></div></div>
     <label>Lingkar kepala (cm)</label><input id="fH" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.hc)}">
     <label>Lingkar dada (cm)</label><input id="fCc" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.cc)}">
@@ -590,7 +590,7 @@ function formBirth(c) {
     <label>Ciri-ciri khusus</label><textarea id="fFe" style="min-height:60px" placeholder="Tahi lalat, tanda lahir, rambut, mirip siapa, dll.">${esc(c.feat)}</textarea>
     <label>Catatan persalinan</label><textarea id="fBn" style="min-height:60px" placeholder="Kondisi bayi, komplikasi, rawat gabung, dll.">${esc(c.bnote)}</textarea>
     <label>Keterangan lainnya</label><textarea id="fMo" style="min-height:60px">${esc(c.bmore)}</textarea>${filesField('bfiles', 'Foto / PDF saat lahir (opsional, boleh lebih dari satu)')}`, async () => {
-    Object.assign(c, { time: $('fTm').value, ga: v('fG'), nm: v('fNm'), bw: v('fW'), bl: v('fL'), hc: v('fH'), cc: v('fCc'), place: v('fP'), city: v('fCity'), dr: v('fDr'), type: $('fTy').value, cost: v('fCost'), pay: $('fPay').value, feat: v('fFe'), bnote: v('fBn'), bmore: v('fMo'), bfiles: mF.bfiles.slice() }); delete c.bphoto;
+    Object.assign(c, { time: $('fTm').value, ga: v('fG'), nm: v('fNm'), bw: v('fW') === '' ? '' : String(Math.round(parseFloat(v('fW').replace(',', '.')) * 1000) || ''), bl: v('fL'), hc: v('fH'), cc: v('fCc'), place: v('fP'), city: v('fCity'), dr: v('fDr'), type: $('fTy').value, cost: v('fCost'), pay: $('fPay').value, feat: v('fFe'), bnote: v('fBn'), bmore: v('fMo'), bfiles: mF.bfiles.slice() }); delete c.bphoto;
     await commit(c, 'Tersimpan');
   });
 }
@@ -632,15 +632,16 @@ function formMs(c, id) {
 function formGr(c, id) {
   const g = c.gr.find((x) => x.id === id) || {}; mF = { files: fl(g, 'files', 'photo') };
   openM(id ? 'Ubah catatan tumbuh' : 'Catat tumbuh', `<label>Tanggal diukur</label><input id="fD" type="date" value="${g.date || today()}">
-    <div class="row"><div><label>Berat (gram)</label><input id="fW" data-kg type="number" min="0" step="1" inputmode="numeric" value="${g.w ? Math.round(+g.w * 1000) : ''}"><p class="note" id="kg_fW" style="margin:4px 0 0">${kgTx(g.w ? Math.round(+g.w * 1000) : 0)}</p></div>
+    <div class="row"><div><label>Berat (kg)</label><input id="fW" type="number" min="0" step="0.001" inputmode="decimal" placeholder="Contoh: 5,2" value="${esc(g.w)}"></div>
     <div><label>Tinggi/panjang (cm)</label><input id="fH" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(g.h)}"></div></div>
     <label>Lingkar kepala (cm)</label><input id="fK" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(g.hc)}">${filesField('files', 'Foto / PDF (opsional, boleh lebih dari satu)')}`, async () => {
     if (!$('fD').value || !(v('fW') || v('fH') || v('fK'))) { toast('Isi tanggal dan minimal satu ukuran'); return false; }
-    const o = { id: id || uid(), date: $('fD').value, w: v('fW') === '' ? '' : String(+(+v('fW') / 1000).toFixed(3)), h: v('fH'), hc: v('fK'), files: mF.files.slice() };
+    const o = { id: id || uid(), date: $('fD').value, w: v('fW') === '' ? '' : String(+parseFloat(v('fW').replace(',', '.')).toFixed(3)), h: v('fH'), hc: v('fK'), files: mF.files.slice() };
     c.gr = id ? c.gr.map((x) => (x.id === id ? o : x)) : [...c.gr, o]; await commit(c, 'Tersimpan');
   }, id && (async () => { c.gr = c.gr.filter((x) => x.id !== id); await commit(c); }));
 }
 // Berat dalam gram dengan hasil konversi kg otomatis di bawahnya
+const bwKg = (g) => ((+g > 0) ? (+g / 1000).toLocaleString('id-ID', { maximumFractionDigits: 3 }) + ' kg' : '');
 const kgTx = (g) => (+g > 0 ? '= ' + (+g / 1000).toLocaleString('id-ID', { maximumFractionDigits: 3 }) + ' kg' : '');
 document.addEventListener('input', (e) => { const t = e.target; if (t.dataset && t.dataset.kg !== undefined) { const o = $('kg_' + t.id); if (o) o.textContent = kgTx(t.value); } });
 const mLbl = (m) => (m === 0 ? 'saat lahir' : m < 24 ? m + ' bulan' : (m % 12 ? (m / 12).toFixed(1).replace('.', ',') : m / 12) + ' tahun');
@@ -991,7 +992,7 @@ $('impFile').onchange = async (e) => {
 };
 const byDate = (a, b) => a.date.localeCompare(b.date);
 const ukur = (g) => [g.w && 'BB ' + g.w + ' kg', g.h && 'TB ' + g.h + ' cm', g.hc && 'LK ' + g.hc + ' cm'].filter(Boolean).join(', ');
-const lahir = (c) => { const w = weton(c.born); return [w.hari + ' ' + w.pas + ' (neptu ' + w.neptu + ')', c.time && 'pukul ' + c.time, c.nm && 'arti nama: ' + c.nm, c.bw && 'BB ' + c.bw + ' g', c.bl && 'PB ' + c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm', c.cc && 'LD ' + c.cc + ' cm', c.ga && c.ga + ' minggu', c.type, c.place, c.city, c.dr && 'penolong ' + c.dr, c.pay && 'dibayar ' + c.pay, c.feat && 'ciri khusus: ' + c.feat, c.bnote, c.bmore].filter(Boolean).join(', '); };
+const lahir = (c) => { const w = weton(c.born); return [w.hari + ' ' + w.pas + ' (neptu ' + w.neptu + ')', c.time && 'pukul ' + c.time, c.nm && 'arti nama: ' + c.nm, c.bw && 'BB ' + bwKg(c.bw), c.bl && 'PB ' + c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm', c.cc && 'LD ' + c.cc + ' cm', c.ga && c.ga + ' minggu', c.type, c.place, c.city, c.dr && 'penolong ' + c.dr, c.pay && 'dibayar ' + c.pay, c.feat && 'ciri khusus: ' + c.feat, c.bnote, c.bmore].filter(Boolean).join(', '); };
 const vsort = (c) => [...c.vax].sort((a, b) => (a.m ?? 999) - (b.m ?? 999));
 const vdet = (x) => [x.dr, x.pl, x.note].filter(Boolean).join(', ');
 const kdet = (x) => [x.kind, x.title, x.dr, x.pl, x.note].filter(Boolean).join(', ');
