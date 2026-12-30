@@ -546,7 +546,7 @@ const VIEWS = {
   vs(c) {
     const l = [...c.vs].sort((a, b) => b.date.localeCompare(a.date)), cs = sum(c.vs);
     return `<button class="b add" data-act="addvs">＋ Catat kunjungan dokter</button>${cs ? `<p class="note" style="margin:0 0 10px">Total biaya kunjungan: <b>${rp(cs)}</b></p>` : ''}`
-      + (l.length ? l.map((x) => `<button class="item" data-act="vs" data-id="${x.id}"><b>${esc(x.title || x.kind)}</b><span>${[fd(x.date), 'usia ' + age(c.born, x.date), x.kind, x.pl, x.dr].filter(Boolean).map(esc).join(' • ')}</span>${x.cost ? `<span>${rp(x.cost)}</span>` : ''}${x.note ? `<p>${esc(x.note)}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan. Simpan riwayat kontrol, sakit, atau rawat inap: tanggal, dokter, diagnosis, obat, dan biayanya.</p>');
+      + (l.length ? l.map((x) => `<button class="item" data-act="vs" data-id="${x.id}">${thumbs(fl(x, 'files'))}<b>${esc(x.title || x.kind)}</b><span>${[fd(x.date), 'usia ' + age(c.born, x.date), x.kind, x.pl, x.dr].filter(Boolean).map(esc).join(' • ')}</span>${x.cost ? `<span>${rp(x.cost)}</span>` : ''}${x.note ? `<p style="white-space:pre-wrap"><b>Catatan dokter:</b> ${esc(x.note)}</p>` : ''}${x.drug ? `<p style="white-space:pre-wrap"><b>Catatan obat:</b> ${esc(x.drug)}</p>` : ''}</button>`).join('') : '<p class="note">Belum ada catatan. Simpan riwayat kontrol, sakit, atau rawat inap: tanggal, dokter, diagnosis, obat, dan biayanya.</p>');
   },
   ph(c) {
     const l = [...c.ph].sort((a, b) => b.date.localeCompare(a.date));
@@ -684,14 +684,17 @@ function formVx(c, id) {
 }
 function formVs(c, id) {
   const x = c.vs.find((y) => y.id === id) || {};
+  mF = { files: fl(x, 'files') };
   openM(id ? 'Ubah kunjungan' : 'Kunjungan dokter', `<label>Tanggal</label><input id="fD" type="date" value="${x.date || today()}">
     <label>Keperluan</label><select id="fK">${['Kontrol rutin', 'Sakit', 'Darurat/IGD', 'Rawat inap', 'Lainnya'].map((o) => `<option${o === x.kind ? ' selected' : ''}>${o}</option>`).join('')}</select>
     <label>Keluhan / diagnosis</label><input id="fT" maxlength="100" value="${esc(x.title)}" placeholder="Contoh: Demam, batuk pilek">
     <div class="row"><div><label>Dokter</label><input id="fDr" value="${esc(x.dr)}"></div><div><label>Tempat</label><input id="fPl" value="${esc(x.pl)}"></div></div>
     <label>Biaya (Rp)</label><input id="fCost" type="text" data-rp inputmode="numeric" autocomplete="off" value="${ribuan(x.cost)}">
-    <label>Catatan (obat, anjuran dokter)</label><textarea id="fN">${esc(x.note)}</textarea>`, async () => {
+    <label>Catatan dokter (diagnosis, anjuran)</label><textarea id="fN">${esc(x.note)}</textarea>
+    <label>Catatan obat (nama obat, dosis, aturan pakai)</label><textarea id="fDg">${esc(x.drug)}</textarea>
+    ${filesField('files', 'Foto / PDF: resep, hasil lab, surat dokter, dll. (opsional, boleh lebih dari satu)')}`, async () => {
     if (!$('fD').value) { toast('Tanggal wajib diisi'); return false; }
-    const o = { id: id || uid(), date: $('fD').value, kind: $('fK').value, title: v('fT'), dr: v('fDr'), pl: v('fPl'), cost: v('fCost'), note: v('fN') };
+    const o = { id: id || uid(), date: $('fD').value, kind: $('fK').value, title: v('fT'), dr: v('fDr'), pl: v('fPl'), cost: v('fCost'), note: v('fN'), drug: v('fDg'), files: mF.files.slice() };
     c.vs = id ? c.vs.map((y) => (y.id === id ? o : y)) : [...c.vs, o]; await commit(c, 'Tersimpan');
   }, id && (async () => { c.vs = c.vs.filter((y) => y.id !== id); await commit(c); }));
 }
@@ -979,6 +982,7 @@ $('bZip').onclick = async () => {
       fl(c, 'bfiles', 'bphoto').forEach((f, j) => put(`${root}/3 Data Lahir`, 'foto-lahir-' + (j + 1), f));
       [...c.gr].sort(byDate).forEach((g) => fl(g, 'files', 'photo').forEach((f, j) => put(`${root}/4 Tumbuh`, `${g.date || ''} ${g.w ? g.w + 'kg' : ''} ${g.h ? g.h + 'cm' : ''} ${j + 1}`, f)));
       c.vax.filter((x) => x.date || fl(x, 'files').length).sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach((x) => fl(x, 'files').forEach((f, j) => put(`${root}/6 Vaksin`, `${x.date || ''} ${x.name || ''} ${j + 1}`, f)));
+      [...c.vs].sort(byDate).forEach((x) => fl(x, 'files').forEach((f, j) => put(`${root}/7 Kunjungan`, `${x.date || ''} ${x.title || x.kind || ''} ${j + 1}`, f)));
       [...c.ph].sort(byDate).forEach((p) => fl(p, 'files', 'data').forEach((f, j) => put(`${root}/5 Foto`, `${p.date || ''} ${p.cap || ''} ${j + 1}`, f)));
     }
     for (const b of ((typeof L !== 'undefined' && L.bk) || [])) {
@@ -1004,7 +1008,7 @@ const ukur = (g) => [g.w && 'BB ' + g.w + ' kg', g.h && 'TB ' + g.h + ' cm', g.h
 const lahir = (c) => { const w = weton(c.born); return [w.hari + ' ' + w.pas + ' (neptu ' + w.neptu + ')', c.time && 'pukul ' + c.time, c.nm && 'arti nama: ' + c.nm, c.bw && 'BB ' + bwKg(c.bw), c.bl && 'PB ' + c.bl + ' cm', c.hc && 'LK ' + c.hc + ' cm', c.cc && 'LD ' + c.cc + ' cm', c.ga && c.ga + ' minggu', c.type, c.place, c.city, c.dr && 'penolong ' + c.dr, c.pay && 'dibayar ' + c.pay, c.feat && 'ciri khusus: ' + c.feat, c.bnote, c.bmore].filter(Boolean).join(', '); };
 const vsort = (c) => [...c.vax].sort((a, b) => (a.m ?? 999) - (b.m ?? 999));
 const vdet = (x) => [x.dr, x.pl, x.note].filter(Boolean).join(', ');
-const kdet = (x) => [x.kind, x.title, x.dr, x.pl, x.note].filter(Boolean).join(', ');
+const kdet = (x) => [x.kind, x.title, x.dr, x.pl, x.note && 'catatan dokter: ' + x.note, x.drug && 'catatan obat: ' + x.drug].filter(Boolean).join(', ');
 const cdet = (x, i, h) => ['Kontrol ke-' + (i + 1), h && gaAt(h, x.date), x.pl, x.dr, x.note].filter(Boolean).join(', ');
 const cell = (s) => esc(s).replace(/\n/g, '<br>');
 const libRows = () => [

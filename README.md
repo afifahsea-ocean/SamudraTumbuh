@@ -62,6 +62,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.12.0: Kunjungan dokter: catatan dokter dan catatan obat dipisah, plus unggah foto/PDF (banyak file); ikut backup dan ZIP (folder "7 Kunjungan").
 - 1.11.3: kolom berat (kg) punya tombol "," di sampingnya, untuk keyboard HP yang tidak menampilkan tanda koma.
 - 1.11.2: kolom berat (kg) menerima koma desimal (3,2) di semua perangkat; keterangan konversi dihapus.
 - 1.11.1: berat badan diisi dan ditampilkan dalam kg (berat lahir dan Tumbuh); data lama tetap aman.
