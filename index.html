@@ -70,6 +70,7 @@ textarea{min-height:80px;resize:vertical}
 .note{color:var(--mute);font-size:13px}
 .prev{max-width:100%;border-radius:12px;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:40;max-width:90%;text-align:center}
+.decw{display:flex;gap:8px;align-items:stretch}.decw input{flex:1;min-width:0}.deck{flex:none;width:52px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--sea);font-size:24px;font-weight:800;padding:0}
 .item b.vnot{color:#D79A00}.idai{margin:14px 0}.idai summary{font-weight:800;color:var(--sea);cursor:pointer;padding:8px 0}.idt{border-collapse:collapse;font-size:12.5px}.idt th,.idt td{padding:7px 6px;text-align:center;border-top:1px solid var(--line);border-left:1px solid var(--line)}.idt thead th{background:#e8f2fb;color:var(--ink);white-space:nowrap}.idt tbody th{text-align:left;position:sticky;left:0;background:#e8f2fb;color:var(--ink);white-space:nowrap;z-index:1}.mk{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:700;vertical-align:middle}.mk.f{background:#4FAE6E;color:#fff}.mk.o{border:2px solid #4FAE6E;background:#fff}.mk.r{color:var(--sea);font-size:15px}
 .vbw{overflow-x:auto;background:#fff;border-radius:14px;border:2px solid var(--line);margin-top:6px}.vbm table{border-collapse:collapse;width:100%;font-size:13px}.vbm th,.vbm td{padding:8px 10px}.vbm thead th{background:#e8f2fb;color:var(--ink);min-width:96px;text-align:center;vertical-align:bottom}.vbm tbody th{text-align:left;position:sticky;left:0;background:#e8f2fb;color:var(--ink);white-space:normal;min-width:130px}.vbm td{text-align:center;border-top:1px solid var(--line);border-left:1px solid var(--line)}.ck{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#4FAE6E;color:#fff;font-weight:700;font-size:14px}
 .crop{position:fixed;inset:0;z-index:99999;background:rgba(20,36,56,.88);display:grid;place-items:center;padding:16px;overflow:auto}.cbox{background:#fff;border-radius:20px;padding:16px;width:min(100%,420px);display:flex;flex-direction:column;gap:10px;align-items:center}.ctit{font-weight:800;font-size:18px;color:var(--ink);align-self:flex-start}.cmsg{font-size:12.5px;color:var(--mut,#5F7C95);align-self:flex-start}.cvs{border-radius:12px;background:#dfe9f3;touch-action:none;cursor:grab;max-width:100%}.cas{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.czm{display:flex;gap:10px;align-items:center;width:100%;font-weight:700;font-size:13px;color:var(--ink)}.czm input{flex:1;min-width:0;padding:0;border:0;background:none}.cact{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;width:100%}.cact .b{padding:9px 14px}.cact .pri{background:var(--sea);border-color:var(--sea);color:#fff}
@@ -364,7 +365,10 @@ function openM(title, html, save, del) { $('mT').textContent = title; $('mB').in
 $('mOk').onclick = async () => { if (mSave && (await mSave()) === false) return; hide('ovM'); };
 $('mDel').onclick = async () => { if (!(await ask2('Hapus data ini?', 'Data yang dihapus tidak bisa dikembalikan.'))) return; await mDel(); hide('ovM'); };
 $('mNo').onclick = () => hide('ovM');
+$('mB').addEventListener('mousedown', (e) => { if (e.target.closest('[data-comma]')) e.preventDefault(); });
 $('mB').addEventListener('click', async (e) => {
+  const dk = e.target.closest('[data-comma]');
+  if (dk) { const t = $(dk.dataset.comma); if (!t.value.includes(',')) { const a = t.selectionStart ?? t.value.length, z = t.selectionEnd ?? a, pre = t.value.slice(0, a) || '0'; t.value = pre + ',' + t.value.slice(z); t.setSelectionRange(pre.length + 1, pre.length + 1); } t.focus(); return; }
   const ma = e.target.closest('[data-mfa]'); if (ma) { $('mB').querySelector(`[data-mf="${ma.dataset.mfa}"]`).click(); return; }
   const mo = e.target.closest('[data-mfo]'); if (mo) { const [k, i] = mo.dataset.mfo.split(':'); openSrc(mF[k][+i]); return; }
   const mx = e.target.closest('[data-mfx]'); if (mx) { const [k, i] = mx.dataset.mfx.split(':'); if (!(await ask2('Hapus file ini?', 'File akan dihapus dari data ini setelah kamu menekan Simpan.'))) return; mF[k].splice(+i, 1); $('mf_' + k).innerHTML = mfHtml(k); return; }
@@ -577,7 +581,7 @@ function formBirth(c) {
     <div class="row"><div><label>Jam lahir</label><input id="fTm" type="time" value="${c.time || ''}"></div>
     <div><label>Usia kehamilan (minggu)</label><input id="fG" type="number" min="0" inputmode="numeric" value="${esc(c.ga)}"></div></div>
     <label>Arti nama</label><textarea id="fNm" style="min-height:60px">${esc(c.nm)}</textarea>
-    <div class="row"><div><label>Berat lahir (kg)</label><input id="fW" type="text" data-dec inputmode="decimal" autocomplete="off" placeholder="Contoh: 3,2" value="${+c.bw > 0 ? String(+(+c.bw / 1000).toFixed(3)).replace('.', ',') : ''}"></div>
+    <div class="row"><div><label>Berat lahir (kg)</label><div class="decw"><input id="fW" type="text" data-dec inputmode="decimal" autocomplete="off" placeholder="Contoh: 3,2" value="${+c.bw > 0 ? String(+(+c.bw / 1000).toFixed(3)).replace('.', ',') : ''}"><button type="button" class="deck" data-comma="fW" aria-label="Tambah koma">,</button></div></div>
     <div><label>Panjang lahir (cm)</label><input id="fL" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.bl)}"></div></div>
     <label>Lingkar kepala (cm)</label><input id="fH" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.hc)}">
     <label>Lingkar dada (cm)</label><input id="fCc" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.cc)}">
@@ -632,7 +636,7 @@ function formMs(c, id) {
 function formGr(c, id) {
   const g = c.gr.find((x) => x.id === id) || {}; mF = { files: fl(g, 'files', 'photo') };
   openM(id ? 'Ubah catatan tumbuh' : 'Catat tumbuh', `<label>Tanggal diukur</label><input id="fD" type="date" value="${g.date || today()}">
-    <div class="row"><div><label>Berat (kg)</label><input id="fW" type="text" data-dec inputmode="decimal" autocomplete="off" placeholder="Contoh: 5,2" value="${esc(String(g.w ?? '').replace('.', ','))}"></div>
+    <div class="row"><div><label>Berat (kg)</label><div class="decw"><input id="fW" type="text" data-dec inputmode="decimal" autocomplete="off" placeholder="Contoh: 5,2" value="${esc(String(g.w ?? '').replace('.', ','))}"><button type="button" class="deck" data-comma="fW" aria-label="Tambah koma">,</button></div></div>
     <div><label>Tinggi/panjang (cm)</label><input id="fH" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(g.h)}"></div></div>
     <label>Lingkar kepala (cm)</label><input id="fK" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(g.hc)}">${filesField('files', 'Foto / PDF (opsional, boleh lebih dari satu)')}`, async () => {
     if (!$('fD').value || !(v('fW') || v('fH') || v('fK'))) { toast('Isi tanggal dan minimal satu ukuran'); return false; }
