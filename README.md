@@ -62,6 +62,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.11.2: kolom berat (kg) menerima koma desimal (3,2) di semua perangkat; keterangan konversi dihapus.
 - 1.11.1: berat badan diisi dan ditampilkan dalam kg (berat lahir dan Tumbuh); data lama tetap aman.
 - 1.11.1: berat di Tumbuh dan berat lahir diisi dalam gram, dengan konversi kg otomatis di bawah kolom (data lama tetap aman).
 - 1.11.0: judul vaksin yang belum diberikan tebal berwarna kuning; tabel acuan jadwal imunisasi IDAI (ringkasan edisi 2027) di bawah daftar Vaksin.

@@ -577,7 +577,7 @@ function formBirth(c) {
     <div class="row"><div><label>Jam lahir</label><input id="fTm" type="time" value="${c.time || ''}"></div>
     <div><label>Usia kehamilan (minggu)</label><input id="fG" type="number" min="0" inputmode="numeric" value="${esc(c.ga)}"></div></div>
     <label>Arti nama</label><textarea id="fNm" style="min-height:60px">${esc(c.nm)}</textarea>
-    <div class="row"><div><label>Berat lahir (kg)</label><input id="fW" type="number" min="0" step="0.001" inputmode="decimal" placeholder="Contoh: 3,2" value="${+c.bw > 0 ? +(+c.bw / 1000).toFixed(3) : ''}"></div>
+    <div class="row"><div><label>Berat lahir (kg)</label><input id="fW" type="text" data-dec inputmode="decimal" autocomplete="off" placeholder="Contoh: 3,2" value="${+c.bw > 0 ? String(+(+c.bw / 1000).toFixed(3)).replace('.', ',') : ''}"></div>
     <div><label>Panjang lahir (cm)</label><input id="fL" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.bl)}"></div></div>
     <label>Lingkar kepala (cm)</label><input id="fH" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.hc)}">
     <label>Lingkar dada (cm)</label><input id="fCc" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(c.cc)}">
@@ -632,7 +632,7 @@ function formMs(c, id) {
 function formGr(c, id) {
   const g = c.gr.find((x) => x.id === id) || {}; mF = { files: fl(g, 'files', 'photo') };
   openM(id ? 'Ubah catatan tumbuh' : 'Catat tumbuh', `<label>Tanggal diukur</label><input id="fD" type="date" value="${g.date || today()}">
-    <div class="row"><div><label>Berat (kg)</label><input id="fW" type="number" min="0" step="0.001" inputmode="decimal" placeholder="Contoh: 5,2" value="${esc(g.w)}"></div>
+    <div class="row"><div><label>Berat (kg)</label><input id="fW" type="text" data-dec inputmode="decimal" autocomplete="off" placeholder="Contoh: 5,2" value="${esc(String(g.w ?? '').replace('.', ','))}"></div>
     <div><label>Tinggi/panjang (cm)</label><input id="fH" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(g.h)}"></div></div>
     <label>Lingkar kepala (cm)</label><input id="fK" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(g.hc)}">${filesField('files', 'Foto / PDF (opsional, boleh lebih dari satu)')}`, async () => {
     if (!$('fD').value || !(v('fW') || v('fH') || v('fK'))) { toast('Isi tanggal dan minimal satu ukuran'); return false; }
@@ -642,8 +642,13 @@ function formGr(c, id) {
 }
 // Berat dalam gram dengan hasil konversi kg otomatis di bawahnya
 const bwKg = (g) => ((+g > 0) ? (+g / 1000).toLocaleString('id-ID', { maximumFractionDigits: 3 }) + ' kg' : '');
-const kgTx = (g) => (+g > 0 ? '= ' + (+g / 1000).toLocaleString('id-ID', { maximumFractionDigits: 3 }) + ' kg' : '');
-document.addEventListener('input', (e) => { const t = e.target; if (t.dataset && t.dataset.kg !== undefined) { const o = $('kg_' + t.id); if (o) o.textContent = kgTx(t.value); } });
+// Kolom desimal (berat dalam kg): hanya angka dan satu koma/titik; titik diubah jadi koma
+document.addEventListener('input', (e) => {
+  const t = e.target; if (!t.matches || !t.matches('[data-dec]')) return;
+  let x = t.value.replace(/\./g, ',').replace(/[^0-9,]/g, ''); const i = x.indexOf(',');
+  if (i >= 0) x = x.slice(0, i + 1) + x.slice(i + 1).replace(/,/g, '');
+  if (x !== t.value) t.value = x;
+});
 const mLbl = (m) => (m === 0 ? 'saat lahir' : m < 24 ? m + ' bulan' : (m % 12 ? (m / 12).toFixed(1).replace('.', ',') : m / 12) + ' tahun');
 // Usia saat vaksin diberikan (otomatis) dan perbandingannya dengan usia ideal pada jadwal
 function vxInfo(c, date, m) {
