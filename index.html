@@ -70,6 +70,7 @@ textarea{min-height:80px;resize:vertical}
 .note{color:var(--mute);font-size:13px}
 .prev{max-width:100%;border-radius:12px;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:40;max-width:90%;text-align:center}
+.item b.vnot{color:#D79A00}.idai{margin:14px 0}.idai summary{font-weight:800;color:var(--sea);cursor:pointer;padding:8px 0}.idt{border-collapse:collapse;font-size:12.5px}.idt th,.idt td{padding:7px 6px;text-align:center;border-top:1px solid var(--line);border-left:1px solid var(--line)}.idt thead th{background:#e8f2fb;color:var(--ink);white-space:nowrap}.idt tbody th{text-align:left;position:sticky;left:0;background:#e8f2fb;color:var(--ink);white-space:nowrap;z-index:1}.mk{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:700;vertical-align:middle}.mk.f{background:#4FAE6E;color:#fff}.mk.o{border:2px solid #4FAE6E;background:#fff}.mk.r{color:var(--sea);font-size:15px}
 .vbw{overflow-x:auto;background:#fff;border-radius:14px;border:2px solid var(--line);margin-top:6px}.vbm table{border-collapse:collapse;width:100%;font-size:13px}.vbm th,.vbm td{padding:8px 10px}.vbm thead th{background:#e8f2fb;color:var(--ink);min-width:96px;text-align:center;vertical-align:bottom}.vbm tbody th{text-align:left;position:sticky;left:0;background:#e8f2fb;color:var(--ink);white-space:normal;min-width:130px}.vbm td{text-align:center;border-top:1px solid var(--line);border-left:1px solid var(--line)}.ck{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#4FAE6E;color:#fff;font-weight:700;font-size:14px}
 .crop{position:fixed;inset:0;z-index:99999;background:rgba(20,36,56,.88);display:grid;place-items:center;padding:16px;overflow:auto}.cbox{background:#fff;border-radius:20px;padding:16px;width:min(100%,420px);display:flex;flex-direction:column;gap:10px;align-items:center}.ctit{font-weight:800;font-size:18px;color:var(--ink);align-self:flex-start}.cmsg{font-size:12.5px;color:var(--mut,#5F7C95);align-self:flex-start}.cvs{border-radius:12px;background:#dfe9f3;touch-action:none;cursor:grab;max-width:100%}.cas{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.czm{display:flex;gap:10px;align-items:center;width:100%;font-weight:700;font-size:13px;color:var(--ink)}.czm input{flex:1;min-width:0;padding:0;border:0;background:none}.cact{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;width:100%}.cact .b{padding:9px 14px}.cact .pri{background:var(--sea);border-color:var(--sea);color:#fff}
 .mfiles{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.mft{position:relative;width:84px;height:84px}.mfo{width:100%;height:100%;padding:0;border-radius:12px;overflow:hidden;border:2px solid var(--line);background:#fff;display:grid;place-items:center;font-size:12px;color:var(--sea);font-weight:700}.mfo img{width:100%;height:100%;object-fit:cover}.mfx{position:absolute;top:3px;right:3px;width:26px;height:26px;padding:0;border-radius:50%;background:#fff;border:1px solid var(--line);color:#b3402f;display:grid;place-items:center}.mfx .i{width:14px;height:14px;margin:0}.mfa{width:84px;height:84px;border:2px dashed var(--line);border-radius:12px;background:#fff;color:var(--sea);font-weight:700;font-size:12px}.mfa span{display:block;font-size:26px;line-height:1}
@@ -534,7 +535,8 @@ const VIEWS = {
     const det = (x) => [x.dr, x.pl, x.cost && rp(x.cost)].filter(Boolean).join(' • ');
     const ua = (x) => (x.m != null ? `<span>Waktu pemberian ideal: ${mLbl(x.m)} (sekitar ${fd(addM(c.born, x.m))})</span>` : '');
     return `<b>Vaksin dasar: ${d} dari ${t} selesai</b><div class="bar"><i style="width:${t ? (d / t) * 100 : 0}%"></i></div>${cv ? `<p class="note" style="margin:0 0 10px">Total biaya vaksin: <b>${rp(cv)}</b></p>` : ''}<button class="b add" data-act="addvx">＋ Vaksin lain</button>`
-      + Object.entries(gs).map(([k, a]) => `<div class="gh">${k}</div>` + a.map((x) => `<button class="item" data-act="vx" data-id="${x.id}">${thumbs(fl(x, 'files'))}<b>${esc(x.name)}</b>${x.k ? '<small>Anjuran IDAI</small>' : ''}${st(x)}${ua(x)}${det(x) ? `<span>${esc(det(x))}</span>` : ''}${x.note ? `<span>${esc(x.note)}</span>` : ''}</button>`).join('')).join('')
+      + Object.entries(gs).map(([k, a]) => `<div class="gh">${k}</div>` + a.map((x) => `<button class="item" data-act="vx" data-id="${x.id}">${thumbs(fl(x, 'files'))}<b${x.date ? '' : ' class="vnot"'}>${esc(x.name)}</b>${x.k ? '<small>Anjuran IDAI</small>' : ''}${st(x)}${ua(x)}${det(x) ? `<span>${esc(det(x))}</span>` : ''}${x.note ? `<span>${esc(x.note)}</span>` : ''}</button>`).join('')).join('')
+      + idaiTable()
       + '<p class="note">Ketuk vaksin untuk mengubah nama dan jadwal, atau mengisi tanggal, dokter, tempat, dan biaya. Jadwal mengikuti program Kemenkes dan anjuran IDAI; ikuti saran dokter atau bidan untuk jadwal anakmu.</p>';
   },
   vs(c) {
@@ -716,6 +718,27 @@ function driveStatus() {
 
 /* ---------- Pustaka & vitamin ---------- */
 const LT = [['vb', 'Vitamin kehamilan'], ['vd', 'Vitamin anak'], ['bk', 'Bacaan'], ['pk', 'Perkap newborn']];
+/* ---------- Tabel acuan jadwal imunisasi IDAI ---------- */
+const IDAI_COLS = ['Lahir', '1 bln', '2 bln', '3 bln', '4 bln', '6 bln', '9 bln', '10 bln', '12 bln', '15 bln', '18 bln', '2 th', '4 th', '5–7 th', '9–14 th', '10–12 th'];
+const IDAI_ROWS = [
+  ['Hepatitis B', { 0: '●', 2: '●', 3: '●', 4: '●' }, 'Dosis pertama kurang dari 24 jam setelah lahir; dosis berikutnya bersama DTP-HB-Hib atau heksavalen.'],
+  ['Polio (bOPV / IPV)', { 0: '●', 2: '●', 3: '●', 4: '●', 10: '●', 13: '●' }, 'bOPV saat lahir; IPV minimal 2 kali; dosis ulangan pada usia 12 bln ke atas (18 bln dan 5–7 th).'],
+  ['BCG', { 1: '●' }, 'Idealnya sebelum usia 3 bulan; bila terlambat, ikuti anjuran dokter.'],
+  ['DTP (Td/Tdap)', { 2: '●', 3: '●', 4: '●', 10: '●', 13: '●', 15: '●' }, 'Skema 2, 3, 4 bln atau 2, 4, 6 bln; ulangan 18 bln, 5–7 th, dan 10–12 th (Td/Tdap).'],
+  ['Hib', { 2: '●', 3: '●', 4: '●', 10: '●' }, 'Biasanya satu suntikan dengan DTP; ulangan usia 18 bln.'],
+  ['PCV (pneumokokus)', { 2: '●', 4: '●', 5: '●', 8: '●', 9: '○' }, 'Skema 3+1: 2, 4, 6 bln, ulangan 12–15 bln. Program nasional memakai PCV13 pada 2, 3, dan 12 bln.'],
+  ['Rotavirus', { 2: '●', 4: '●', 5: '○' }, 'Jumlah dosis bergantung pada jenis vaksin (RV1, RV5, RVS); dosis pertama usia 6–12 minggu.'],
+  ['Influenza (trivalen)', { 5: '●', 6: '↻', 7: '↻', 8: '↻', 9: '↻', 10: '↻', 11: '↻', 12: '↻', 13: '↻', 14: '↻', 15: '↻' }, 'Mulai 6 bln, diulang tiap tahun. Pertama kali usia 6 bln–8 th: 2 dosis berjarak minimal 4 minggu.'],
+  ['MR / MMR', { 6: '●', 9: '●', 10: '○', 13: '●' }, 'Dosis 1 usia 9 bln, dosis 2 usia 15–18 bln, dosis 3 usia 5–7 th (BIAS kelas 1).'],
+  ['Japanese encephalitis', { 7: '○' }, 'Untuk daerah endemis atau anak yang berisiko terpapar.'],
+  ['Varisela', { 8: '●', 9: '○', 10: '○' }, 'Mulai 12–18 bln, 2 dosis (usia 1–12 th: jarak 6 minggu sampai 3 bulan).'],
+  ['Hepatitis A', { 8: '●', 10: '○', 11: '○' }, 'Mulai usia 12 bln ke atas, 2 dosis berjarak 6–12 bulan.'],
+  ['Tifoid (TCV)', { 11: '●' }, '1 dosis vaksin konjugat (Vi-DT) mulai usia 2 th tanpa ulangan rutin; vaksin polisakarida diulang tiap 3 th.'],
+  ['HPV', { 14: '●' }, 'Anak perempuan dan laki-laki usia 9–14 th, 2 dosis berjarak 6–12 bln. Mulai usia 15 th ke atas: 3 dosis.'],
+  ['Dengue (TAK-003)', { 12: '○' }, 'Usia 4–60 th, 2 dosis berjarak 3 bln, tanpa ulangan rutin.']
+];
+const idaiTable = () => `<details class="idai"><summary>📋 Tabel jadwal imunisasi IDAI (acuan)</summary><p class="note" style="margin:8px 0">Ringkasan rekomendasi IDAI untuk anak 0–18 tahun (edisi 2027, diumumkan 30 Nov 2026, dan edisi sebelumnya). Geser tabel ke samping untuk melihat semua usia.</p><div class="vbw"><table class="idt"><thead><tr><th>Vaksin</th>${IDAI_COLS.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${IDAI_ROWS.map(([n, m]) => `<tr><th>${n}</th>${IDAI_COLS.map((_, i) => `<td>${m[i] ? `<span class="mk${m[i] === '●' ? ' f' : m[i] === '○' ? ' o' : ' r'}">${m[i] === '●' ? '✓' : m[i] === '↻' ? '↻' : ''}</span>` : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note" style="margin:8px 0"><span class="mk f">✓</span> jadwal utama &nbsp; <span class="mk o"></span> rentang usia / sesuai kondisi &nbsp; <span class="mk r">↻</span> diulang tiap tahun</p><div class="note">${IDAI_ROWS.map(([n, , t]) => `<p style="margin:4px 0"><b>${n}:</b> ${t}</p>`).join('')}<p style="margin:8px 0 0">Ini hanya acuan umum. Jadwal program pemerintah (Kemenkes/buku KIA) bisa berbeda, dan jadwal anakmu bisa disesuaikan dokter berdasarkan usia, kondisi, dan riwayat imunisasi. Cocokkan dengan dokumen resmi IDAI (idai.or.id) dan tanyakan ke dokter anak.</p></div></details>`;
+
 const FASE = ['Sebelum hamil', 'Trimester 1', 'Trimester 2', 'Trimester 3'];
 // Tabel ringkas: kolom = vitamin, baris = fase kehamilan, ✓ = vitamin diminum pada fase itu
 function vbModel(items) {

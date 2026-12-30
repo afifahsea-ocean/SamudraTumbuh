@@ -62,6 +62,7 @@ backup & pulihkan lewat Google Drive, dan bisa dibuka di HP (Layar Utama) maupun
 - Jika nama repository bukan `samudratumbuh`, ganti redirect URI di Google Cloud sesuai alamat barunya.
 
 ## Riwayat versi
+- 1.11.0: judul vaksin yang belum diberikan tebal berwarna kuning; tabel acuan jadwal imunisasi IDAI (ringkasan edisi 2027) di bawah daftar Vaksin.
 - 1.10.0: setiap foto yang dipilih atau baru diambil dari kamera bisa diatur dulu: geser, zoom, putar, dan potong (Asli, 1:1, 4:3, 3:4, 16:9). Ada pilihan "Pakai asli" dan "Batal".
 - 1.9.5: tabel vitamin kehamilan dibalik: trimester di kolom (kiri ke kanan), vitamin di baris (atas ke bawah); gambar PNG ikut berubah.
 - 1.9.4: tabel vitamin kehamilan bisa disimpan sebagai gambar PNG.
